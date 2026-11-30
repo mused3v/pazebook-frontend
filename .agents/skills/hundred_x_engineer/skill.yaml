@@ -1,0 +1,5 @@
+name: "hundred_x_engineer"
+title: "100x Engineer (Muse adaptation)"
+description: "Build or change code the 100x way in Muse: plan in checkable blocks, state six properties per block, prove each check can fail, get an independent second-model review, and finish only on saved evidence."
+category: "Work and knowledge"
+include_in_prompt: false

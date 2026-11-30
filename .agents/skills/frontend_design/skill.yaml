@@ -1,0 +1,5 @@
+name: "frontend_design"
+title: "Frontend design (Muse adaptation)"
+description: "Design or reshape a frontend with a deliberate, subject-specific visual identity in Muse: plan tokens first, review the plan against the brief and the user's simple professional style, then build and critique from screenshots."
+category: "Creation"
+include_in_prompt: false

@@ -1,0 +1,26 @@
+/**
+ * Endpoint map for the Pazebook platform API.
+ * The browser never calls the backend directly: every path here is served
+ * by the Next.js API route at app/api/platform/[...path]/route.ts, which
+ * forwards to the platform backend (Railway). One door for all data.
+ */
+export const PLATFORM_PROXY = "/api/platform";
+
+export const Endpoints = {
+  health: "/health",
+  login: "/auth/login",
+  me: "/auth/me",
+  changePassword: "/auth/change-password",
+  pages: "/pages",
+  page: (id: string) => `/pages/${encodeURIComponent(id)}`,
+  connectPage: "/pages/connect",
+  usage: (id: string) => `/pages/${encodeURIComponent(id)}/usage`,
+  sandboxChat: "/sandbox/chat",
+  applications: "/applications",
+  adminOverview: "/admin/overview",
+  adminPages: "/admin/pages",
+  adminApplications: "/admin/applications",
+  adminApplicationDecision: (id: string, decision: "approve" | "reject") =>
+    `/admin/applications/${encodeURIComponent(id)}/${decision}`,
+  adminVerifyPage: (id: string) => `/admin/pages/${encodeURIComponent(id)}/verify`,
+} as const;
