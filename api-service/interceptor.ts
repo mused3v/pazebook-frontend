@@ -50,9 +50,12 @@ export function clearSession() {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** Per-field messages from the server, keyed by field name, when it sends them. */
+  fieldErrors?: Record<string, string>;
+  constructor(status: number, message: string, fieldErrors?: Record<string, string>) {
     super(message);
     this.status = status;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -80,11 +83,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     if (res.status === 401) clearSession();
-    const msg =
-      (data as { error?: string; message?: string } | null)?.error ||
-      (data as { message?: string } | null)?.message ||
-      `Request failed (${res.status})`;
-    throw new ApiError(res.status, msg);
+    const body = data as { error?: string; message?: string; fieldErrors?: Record<string, string> } | null;
+    const msg = body?.error || body?.message || `Request failed (${res.status})`;
+    throw new ApiError(res.status, msg, body?.fieldErrors);
   }
   return data as T;
 }

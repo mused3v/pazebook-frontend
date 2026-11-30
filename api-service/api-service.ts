@@ -173,6 +173,7 @@ export interface ApplicationInput {
   name: string;
   email: string;
   password: string;
+  phone: string;
   pageName: string;
   pageUrl: string;
   category: string;
@@ -181,7 +182,16 @@ export interface ApplicationInput {
 export async function applyForAgent(input: ApplicationInput): Promise<{ user: SessionUser; page: PPage }> {
   const j = await api<{ token: string; user: SessionUser; page: PPage }>(Endpoints.applications, {
     method: "POST",
-    body: JSON.stringify(input),
+    /* The platform API names the applicant ownerName and requires a phone. */
+    body: JSON.stringify({
+      ownerName: input.name,
+      email: input.email,
+      password: input.password,
+      phone: input.phone,
+      pageName: input.pageName,
+      pageUrl: input.pageUrl,
+      category: input.category,
+    }),
   });
   if (j.token && j.user) setSession(j.token, j.user);
   return { user: j.user, page: j.page };
