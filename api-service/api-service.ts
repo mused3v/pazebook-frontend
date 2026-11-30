@@ -73,6 +73,7 @@ export interface PPage {
   examples: PExample[];
   products: PProduct[];
   services: Record<string, boolean>;
+  courierConnected?: boolean;
 }
 
 export interface PUsage {
@@ -107,6 +108,14 @@ export interface POrder {
   source?: "agent" | "manual" | "shop";
   deliveryCharge?: number;
   paid?: boolean;
+  flag?: string;
+  shipment?: {
+    provider: string;
+    consignmentId?: string;
+    trackingCode?: string;
+    status?: string;
+    bookedAt: string;
+  };
 }
 
 export interface PActivityItem {
@@ -215,6 +224,24 @@ export async function addOrderNote(id: string, orderId: string, text: string): P
     method: "POST",
     body: JSON.stringify({ text }),
   });
+  return j.order;
+}
+
+export async function saveCourier(id: string, apiKey: string, secretKey: string): Promise<void> {
+  await api(Endpoints.courier(id), { method: "POST", body: JSON.stringify({ apiKey, secretKey }) });
+}
+
+export async function disconnectCourier(id: string): Promise<void> {
+  await api(Endpoints.courier(id), { method: "DELETE" });
+}
+
+export async function bookCourier(id: string, orderId: string): Promise<POrder> {
+  const j = await api<{ order: POrder }>(Endpoints.bookCourier(id, orderId), { method: "POST" });
+  return j.order;
+}
+
+export async function trackOrder(id: string, orderId: string): Promise<POrder> {
+  const j = await api<{ order: POrder }>(Endpoints.track(id, orderId));
   return j.order;
 }
 

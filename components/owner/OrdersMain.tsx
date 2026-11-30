@@ -5,9 +5,11 @@ import toast from "react-hot-toast";
 import {
   ORDER_STATUSES,
   addOrderNote,
+  bookCourier,
   createManualOrder,
   fetchOrders,
   fetchPages,
+  trackOrder,
   updateOrderStatus,
   type POrder,
   type PPage,
@@ -115,6 +117,33 @@ export default function OrdersMain() {
       toast.success(`${o.orderId} marked as ${to}`);
     } catch {
       toast.error("Could not update the order. Please try again.");
+    } finally {
+      setBusyOrder("");
+    }
+  }
+
+  async function onBook(o: POrder) {
+    if (!page) return;
+    setBusyOrder(o.orderId);
+    try {
+      const updated = await bookCourier(page.id, o.orderId);
+      setOrders((os) => os.map((x) => (x.orderId === updated.orderId ? updated : x)));
+      toast.success(`Booked — tracking ${updated.shipment?.trackingCode || updated.shipment?.consignmentId || ""}`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not book the courier.");
+    } finally {
+      setBusyOrder("");
+    }
+  }
+
+  async function onTrack(o: POrder) {
+    if (!page) return;
+    setBusyOrder(o.orderId);
+    try {
+      const updated = await trackOrder(page.id, o.orderId);
+      setOrders((os) => os.map((x) => (x.orderId === updated.orderId ? updated : x)));
+    } catch {
+      toast.error("Could not refresh the delivery status.");
     } finally {
       setBusyOrder("");
     }
@@ -336,6 +365,11 @@ export default function OrdersMain() {
                       </button>
                       {open && (
                         <div className="mt-3 rounded-[10px] bg-mist px-4 py-4">
+                          {o.flag && (
+                            <p className="mb-3 rounded-[10px] border border-warn px-3.5 py-2.5 text-[13px] font-semibold text-ink">
+                              ⚠ {o.flag}
+                            </p>
+                          )}
                           <div className="grid gap-4 text-[13.5px] sm:grid-cols-3">
                             <div>
                               <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Customer</div>
@@ -355,6 +389,29 @@ export default function OrdersMain() {
                               <div className="text-ink-soft">{o.paid ? "Paid already" : "Cash on delivery"}{o.deliveryCharge !== undefined ? ` · delivery ${bdt(o.deliveryCharge)} included` : ""}</div>
                               <div className="text-ink-soft">{fmtDate(o.date)}</div>
                             </div>
+                          </div>
+
+                          {/* Courier */}
+                          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3.5">
+                            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Delivery</span>
+                            {o.shipment ? (
+                              <>
+                                <span className="text-[13.5px] font-semibold text-ink">
+                                  Steadfast{o.shipment.trackingCode ? ` · ${o.shipment.trackingCode}` : ""} — {o.shipment.status || "Booked"}
+                                </span>
+                                <button disabled={busyOrder === o.orderId} onClick={() => onTrack(o)} className="rounded-[10px] border border-line px-3 py-1.5 text-[12.5px] font-bold text-ink hover:border-ink-faint disabled:opacity-50">
+                                  Refresh status
+                                </button>
+                              </>
+                            ) : page.courierConnected ? (
+                              <button disabled={busyOrder === o.orderId || o.status === "Cancelled" || o.status === "Delivered"} onClick={() => onBook(o)} className="rounded-[10px] bg-accent px-3.5 py-2 text-[13px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
+                                Book Steadfast
+                              </button>
+                            ) : (
+                              <Link href="/owner/setup" className="text-[13px] font-semibold text-accent">
+                                Connect Steadfast in Page setup to book parcels →
+                              </Link>
+                            )}
                           </div>
 
                           <div className="mt-4 flex flex-wrap gap-2">

@@ -5,9 +5,11 @@ import toast from "react-hot-toast";
 import { useSearchParams } from "next/navigation";
 import {
   connectPage,
+  disconnectCourier,
   fetchFacebookConnectUrl,
   fetchPages,
   patchPageConfig,
+  saveCourier,
   type PExample,
   type PPage,
   type PPageConfig,
@@ -81,6 +83,8 @@ export default function SetupMain() {
   const [saving, setSaving] = useState(false);
   const [connectBusy, setConnectBusy] = useState(false);
   const [fbBusy, setFbBusy] = useState(false);
+  const [courierKeys, setCourierKeys] = useState({ apiKey: "", secretKey: "" });
+  const [courierBusy, setCourierBusy] = useState(false);
   const searchParams = useSearchParams();
   const [capBusy, setCapBusy] = useState("");
 
@@ -180,6 +184,39 @@ export default function SetupMain() {
       toast.error("Could not save. Please try again.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function onSaveCourier() {
+    if (!page) return;
+    setCourierBusy(true);
+    try {
+      await saveCourier(page.id, courierKeys.apiKey.trim(), courierKeys.secretKey.trim());
+      const updated = { ...page, courierConnected: true };
+      setPage(updated);
+      setPages((ps) => ps.map((p) => (p.id === updated.id ? updated : p)));
+      setCourierKeys({ apiKey: "", secretKey: "" });
+      toast.success("Steadfast connected — you can book parcels from Orders");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not connect the courier.");
+    } finally {
+      setCourierBusy(false);
+    }
+  }
+
+  async function onDisconnectCourier() {
+    if (!page) return;
+    setCourierBusy(true);
+    try {
+      await disconnectCourier(page.id);
+      const updated = { ...page, courierConnected: false };
+      setPage(updated);
+      setPages((ps) => ps.map((p) => (p.id === updated.id ? updated : p)));
+      toast.success("Courier disconnected");
+    } catch {
+      toast.error("Could not disconnect. Please try again.");
+    } finally {
+      setCourierBusy(false);
     }
   }
 
@@ -325,6 +362,41 @@ export default function SetupMain() {
                   ) : (
                     <p className="mt-3 text-[14px] font-semibold text-good">Connected. Your agent can work on this Page.</p>
                   )}
+
+                  {/* Courier — the Page's own Steadfast account */}
+                  <div className="mt-6 border-t border-line pt-5">
+                    <h3 className="text-[14px] font-extrabold text-navy-deep">Delivery courier — Steadfast</h3>
+                    <p className="mt-1 max-w-[60ch] text-[13.5px] leading-relaxed text-ink-soft">
+                      Connect your own Steadfast merchant account and you can book a parcel straight from an
+                      order, with live tracking. Your keys stay on our server, and COD money settles to
+                      <strong className="text-ink"> your</strong> account — never to us.
+                    </p>
+                    {page.courierConnected ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <span className="text-[14px] font-semibold text-good">Steadfast connected</span>
+                        <button onClick={onDisconnectCourier} disabled={courierBusy} className="rounded-[10px] border border-line px-3.5 py-2 text-[13px] font-bold text-bad disabled:opacity-50">
+                          Disconnect
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mt-3 grid max-w-[560px] gap-3">
+                        <div>
+                          <label className={labelCls} htmlFor="ck-api">Steadfast Api-Key</label>
+                          <input id="ck-api" type="password" value={courierKeys.apiKey} onChange={(e) => setCourierKeys({ ...courierKeys, apiKey: e.target.value })} className={inputCls} placeholder="From Steadfast panel → Integrations / API" autoComplete="off" />
+                        </div>
+                        <div>
+                          <label className={labelCls} htmlFor="ck-secret">Steadfast Secret-Key</label>
+                          <input id="ck-secret" type="password" value={courierKeys.secretKey} onChange={(e) => setCourierKeys({ ...courierKeys, secretKey: e.target.value })} className={inputCls} autoComplete="off" />
+                        </div>
+                        <div>
+                          <button onClick={onSaveCourier} disabled={courierBusy || !courierKeys.apiKey.trim() || !courierKeys.secretKey.trim()} className="rounded-[10px] bg-accent px-5 py-2.5 text-[14px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
+                            {courierBusy ? "Checking your keys…" : "Connect Steadfast"}
+                          </button>
+                          <p className="mt-2 text-[12.5px] text-ink-faint">We check the keys with Steadfast before saving — wrong keys are refused, not stored.</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </section>
               )}
 
