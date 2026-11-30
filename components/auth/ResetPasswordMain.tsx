@@ -46,9 +46,8 @@ export default function ResetPasswordMain() {
           <p className="rounded-[10px] border border-line bg-panel px-4 py-3.5 text-[14.5px] leading-relaxed text-ink">
             Your password is changed. Sign in with the new one.
           </p>
-          <p className="mt-4 flex gap-4 text-[13.5px]">
-            <Link href="/owner/login" className="font-bold text-accent">Owner sign in</Link>
-            <Link href="/admin/login" className="font-bold text-accent">Admin sign in</Link>
+          <p className="mt-4 text-[13.5px]">
+            <Link href="/owner/login" className="font-bold text-accent">Sign in</Link>
           </p>
         </div>
       ) : !token ? (
