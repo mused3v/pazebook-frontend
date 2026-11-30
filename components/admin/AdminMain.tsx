@@ -16,7 +16,6 @@ import {
   fetchAdminPageDetail,
   fetchAdminPages,
   fetchAdminUsers,
-  verifyPageAdmin,
   type PAdminPageDetail,
   type PAdminPageRow,
   type PAdminUser,
@@ -148,7 +147,7 @@ export default function AdminMain() {
               <dl className="mt-1 divide-y divide-line text-[14px]">
                 <Fact k="Facebook" v={detail.page.fbConnected ? "Connected through Facebook" : "NOT connected through Facebook"} />
                 <Fact k="Marked state" v={detail.page.connectState} />
-                <Fact k="Ownership" v={detail.page.verified ? "Proven" : `Not proven — code ${detail.page.verifyCode || ""}`} />
+                <Fact k="Ownership" v={detail.page.fbConnected ? "Proven through Facebook" : "Not proven — no Facebook connect yet"} />
                 <Fact k="Courier (Steadfast)" v={detail.page.courierConnected ? "Connected" : "Not connected"} />
                 <Fact k="Usage" v={`${detail.usage.events} events · ${detail.usage.taps} taps · ${detail.usage.geminiCalls} AI replies · ${detail.usage.orders} orders (${bdt(detail.usage.orderValueBDT)})`} />
               </dl>
@@ -297,14 +296,11 @@ export default function AdminMain() {
                       <div className="text-[15px] font-bold text-ink">{a.pageName} <span className="text-[12.5px] font-semibold text-ink-faint">· {a.status}</span></div>
                       <div className="mt-0.5 text-[13px] text-ink-soft">{a.name} · {a.email} · {a.category}</div>
                       <div className="text-[13px] text-ink-faint">{a.pageUrl}</div>
-                      {pg && <div className="mt-1 text-[12.5px] text-ink-faint">{verified ? "Ownership verified" : `Not verified — code ${pg.verifyCode || ""}`}</div>}
+                      {pg && <div className="mt-1 text-[12.5px] text-ink-faint">{verified ? "Verified through Facebook" : "Not verified — waiting for the owner to connect through Facebook (that connection is the proof)"}</div>}
                     </div>
                     {a.status === "pending" && (
                       <div className="flex flex-none gap-2">
-                        {pg && !verified && (
-                          <button disabled={busyId === a.id} onClick={() => act(a.id, () => verifyPageAdmin(pg.id), "Marked verified")} className="rounded-[10px] border border-line px-3.5 py-2 text-[13px] font-bold text-ink hover:bg-mist disabled:opacity-50">Mark verified</button>
-                        )}
-                        <button disabled={busyId === a.id || !verified} onClick={() => act(a.id, () => decideApplication(a.id, "approve"), "Approved")} className="rounded-[10px] bg-accent px-3.5 py-2 text-[13px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">Approve</button>
+                        <button disabled={busyId === a.id || !verified} title={!verified ? "The owner must connect through Facebook first — that verifies the Page" : undefined} onClick={() => act(a.id, () => decideApplication(a.id, "approve"), "Approved")} className="rounded-[10px] bg-accent px-3.5 py-2 text-[13px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">Approve</button>
                         <button disabled={busyId === a.id} onClick={() => act(a.id, () => decideApplication(a.id, "reject"), "Rejected")} className="rounded-[10px] border border-line px-3.5 py-2 text-[13px] font-bold text-bad hover:bg-mist disabled:opacity-50">Reject</button>
                       </div>
                     )}

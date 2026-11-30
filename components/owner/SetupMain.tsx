@@ -302,7 +302,7 @@ export default function SetupMain() {
     const items = [
       { label: "Page connected through Facebook", done: Boolean(page?.fbConnected) },
       { label: "At least one product taught", done: (page?.products.length ?? 0) > 0 },
-      { label: "Ownership verified", done: page?.verified !== false },
+      { label: "Verified through Facebook", done: Boolean(page?.fbConnected) },
       { label: "Page approved", done: page?.status === "active" },
       { label: "Agent turned on", done: cfg?.agentStatus === "active" },
     ];
@@ -364,11 +364,11 @@ export default function SetupMain() {
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Facebook Page</dt><dd className="font-semibold text-ink">{page.pageUrl || page.name}</dd></div>
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Connection</dt><dd className="font-semibold text-ink">{page.fbConnected ? "Connected through Facebook" : page.connectState !== "not-connected" ? "Marked connected by hand — not through Facebook yet" : "Not connected yet"}</dd></div>
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Approval</dt><dd className="font-semibold capitalize text-ink">{page.status || "active"}</dd></div>
-                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Ownership</dt><dd className="font-semibold text-ink">{page.verified === false ? `Not proven yet — your code is ${page.verifyCode || ""}` : "Proven"}</dd></div>
+                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Ownership</dt><dd className="font-semibold text-ink">{page.fbConnected ? "Proven through Facebook" : "Not proven yet"}</dd></div>
                   </dl>
-                  {page.verified === false && (
+                  {!page.fbConnected && (
                     <p className="mt-2 rounded-[10px] bg-mist px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-soft">
-                      Paste your code <strong className="tnum text-ink">{page.verifyCode}</strong> into your Page&apos;s About section on Facebook, then tell us — we check it and mark the Page yours.
+                      Every Page starts <strong className="text-ink">unverified</strong>. Connecting through Facebook below is the proof — only a Page admin can complete it, so the moment it connects, Facebook itself has confirmed this Page is yours and it becomes verified.
                     </p>
                   )}
                   {!page.fbConnected ? (
