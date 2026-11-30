@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { useSearchParams } from "next/navigation";
 import {
   connectPage,
+  fetchFacebookConnectUrl,
   fetchPages,
   patchPageConfig,
   type PExample,
@@ -78,6 +80,8 @@ export default function SetupMain() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [connectBusy, setConnectBusy] = useState(false);
+  const [fbBusy, setFbBusy] = useState(false);
+  const searchParams = useSearchParams();
   const [capBusy, setCapBusy] = useState("");
 
   const [np, setNp] = useState({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "" });
@@ -102,6 +106,46 @@ export default function SetupMain() {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* Returning from Facebook's own connect page. */
+  useEffect(() => {
+    const fb = searchParams.get("fb");
+    if (!fb) return;
+    if (fb === "connected") {
+      toast.success("Your Page is connected through Facebook");
+      setStep("connect");
+      void (async () => {
+        const list = await fetchPages().catch(() => []);
+        if (list.length) {
+          setPages(list);
+          const current = list.find((p) => p.id === page?.id) || list[0];
+          selectPage(current, true);
+        }
+      })();
+    } else if (fb === "nomatch") {
+      toast.error("That Facebook account does not manage this Page. Log into Facebook as a Page admin and try again.");
+      setStep("connect");
+    } else if (fb === "off") {
+      toast.error("Facebook connect is not switched on yet.");
+      setStep("connect");
+    } else {
+      toast.error("The Facebook connect did not finish. Please try again.");
+      setStep("connect");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function onFacebook() {
+    if (!page) return;
+    setFbBusy(true);
+    try {
+      const url = await fetchFacebookConnectUrl(page.id);
+      window.location.href = url;
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not start the Facebook connect.");
+      setFbBusy(false);
+    }
+  }
 
   function selectPage(p: PPage, force = false) {
     if (!force && dirty && page && p.id !== page.id) {
@@ -186,7 +230,7 @@ export default function SetupMain() {
 
   const caps = cfg?.agentCapabilities || {};
   const stepDone: Record<StepId, boolean> = {
-    connect: page?.connectState === "connected",
+    connect: page?.connectState !== "not-connected",
     teach: (page?.products.length ?? 0) > 0,
     choose: Boolean(caps.orders || caps.cod || caps.delivery || caps.posts || caps.report),
     test: false,
@@ -194,7 +238,7 @@ export default function SetupMain() {
   };
   const readiness = useMemo(() => {
     const items = [
-      { label: "Page connected", done: page?.connectState === "connected" },
+      { label: "Page connected", done: page?.connectState !== "not-connected" },
       { label: "At least one product taught", done: (page?.products.length ?? 0) > 0 },
       { label: "Ownership verified", done: page?.verified !== false },
       { label: "Page approved", done: page?.status === "active" },
@@ -256,7 +300,7 @@ export default function SetupMain() {
                   <h2 className="text-[16px] font-extrabold text-navy-deep">Connect {page.name}</h2>
                   <dl className="mt-2 divide-y divide-line text-[14px]">
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Facebook Page</dt><dd className="font-semibold text-ink">{page.pageUrl || page.name}</dd></div>
-                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Connection</dt><dd className="font-semibold text-ink">{page.connectState === "connected" ? "Connected" : "Not connected yet"}</dd></div>
+                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Connection</dt><dd className="font-semibold text-ink">{page.connectState !== "not-connected" ? "Connected" : "Not connected yet"}</dd></div>
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Approval</dt><dd className="font-semibold capitalize text-ink">{page.status || "active"}</dd></div>
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Ownership</dt><dd className="font-semibold text-ink">{page.verified === false ? `Not proven yet — your code is ${page.verifyCode || ""}` : "Proven"}</dd></div>
                   </dl>
@@ -265,12 +309,18 @@ export default function SetupMain() {
                       Paste your code <strong className="tnum text-ink">{page.verifyCode}</strong> into your Page&apos;s About section on Facebook, then tell us — we check it and mark the Page yours.
                     </p>
                   )}
-                  {page.connectState !== "connected" ? (
+                  {page.connectState === "not-connected" ? (
                     <>
-                      <button onClick={onConnect} disabled={connectBusy} className="mt-4 rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
-                        {connectBusy ? "Connecting…" : "Mark as connected"}
+                      <button onClick={onFacebook} disabled={fbBusy} className="mt-4 rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
+                        {fbBusy ? "Opening Facebook…" : "Connect with Facebook"}
                       </button>
-                      <p className="mt-2 text-[12.5px] text-ink-faint">The full one-tap connect through Facebook&apos;s own official flow is on the roadmap. We never ask for your Facebook password.</p>
+                      <p className="mt-2 max-w-[56ch] text-[12.5px] leading-relaxed text-ink-faint">
+                        You approve on Facebook&apos;s own page — we never see your password. Approving also
+                        proves the Page is yours, so the verification code step is skipped.
+                      </p>
+                      <button onClick={onConnect} disabled={connectBusy} className="mt-3 text-[13px] font-semibold text-ink-soft underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-50">
+                        {connectBusy ? "Working…" : "Or mark as connected manually"}
+                      </button>
                     </>
                   ) : (
                     <p className="mt-3 text-[14px] font-semibold text-good">Connected. Your agent can work on this Page.</p>

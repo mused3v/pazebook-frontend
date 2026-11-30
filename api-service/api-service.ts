@@ -248,6 +248,12 @@ export async function connectPage(id: string): Promise<void> {
   await api(Endpoints.connectPage, { method: "POST", body: JSON.stringify({ pageId: id }) });
 }
 
+/** The official Meta OAuth dialog URL for this Page (server-built). */
+export async function fetchFacebookConnectUrl(id: string): Promise<string> {
+  const j = await api<{ url: string }>(Endpoints.facebookUrl(id));
+  return j.url;
+}
+
 /* ------------------------------ sandbox ----------------------------- */
 
 export interface SandboxReplyItem {

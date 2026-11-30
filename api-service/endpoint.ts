@@ -21,6 +21,7 @@ export const Endpoints = {
   serviceToggle: (id: string) => `/pages/${encodeURIComponent(id)}/services/toggle`,
   services: "/services",
   connectPage: "/pages/connect",
+  facebookUrl: (pageId: string) => `/auth/facebook/url?pageId=${encodeURIComponent(pageId)}`,
   usage: (id: string) => `/pages/${encodeURIComponent(id)}/usage`,
   sandboxChat: "/sandbox/chat",
   applications: "/applications",

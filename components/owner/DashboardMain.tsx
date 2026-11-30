@@ -117,7 +117,7 @@ export default function DashboardMain() {
   const caps = cfg?.agentCapabilities || {};
   const steps = page
     ? [
-        { label: "Connect your Page", done: page.connectState === "connected" },
+        { label: "Connect your Page", done: page.connectState !== "not-connected" },
         { label: "Teach it your shop", done: page.products.length > 0 },
         { label: "Choose its jobs", done: Boolean(caps.orders || caps.cod || caps.delivery || caps.posts || caps.report) || Object.values(page.services || {}).some(Boolean) },
         { label: "Test it as a customer", done: (usage?.events ?? 0) > 0 },
