@@ -84,6 +84,12 @@ export interface PUsage {
   orderValueBDT: number;
 }
 
+export interface POrderEvent {
+  ts: string;
+  kind: "created" | "status" | "note";
+  text: string;
+}
+
 export interface POrder {
   orderId: string;
   pageId: string;
@@ -97,7 +103,20 @@ export interface POrder {
   qty: number;
   total: number;
   status: string;
+  events?: POrderEvent[];
+  source?: "agent" | "manual" | "shop";
+  deliveryCharge?: number;
+  paid?: boolean;
 }
+
+export interface PActivityItem {
+  ts: string;
+  kind: string;
+  text: string;
+  orderId?: string;
+}
+
+export const ORDER_STATUSES = ["Confirmed", "Shipped", "Delivered", "Cancelled", "Returned"];
 
 export interface PService {
   id: string;
@@ -156,6 +175,53 @@ export async function fetchOrders(id: string): Promise<POrder[]> {
   try {
     const j = await api<{ orders: POrder[] }>(Endpoints.orders(id));
     return j.orders || [];
+  } catch {
+    return [];
+  }
+}
+
+export interface ManualOrderInput {
+  name: string;
+  phone: string;
+  address: string;
+  productId: string;
+  size?: string;
+  color?: string;
+  qty: number;
+  area: "inside" | "outside";
+  deliveryCharge?: number;
+  paid: boolean;
+  note?: string;
+}
+
+export async function createManualOrder(id: string, input: ManualOrderInput): Promise<POrder> {
+  const j = await api<{ order: POrder }>(Endpoints.orders(id), {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return j.order;
+}
+
+export async function updateOrderStatus(id: string, orderId: string, status: string): Promise<POrder> {
+  const j = await api<{ order: POrder }>(Endpoints.order(id, orderId), {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+  return j.order;
+}
+
+export async function addOrderNote(id: string, orderId: string, text: string): Promise<POrder> {
+  const j = await api<{ order: POrder }>(Endpoints.orderNotes(id, orderId), {
+    method: "POST",
+    body: JSON.stringify({ text }),
+  });
+  return j.order;
+}
+
+export async function fetchActivity(id: string): Promise<PActivityItem[]> {
+  try {
+    const j = await api<{ activity: PActivityItem[] }>(Endpoints.activity(id));
+    return j.activity || [];
   } catch {
     return [];
   }

@@ -69,3 +69,19 @@ body {
 .tnum {
   font-variant-numeric: tabular-nums;
 }
+
+/* Printing an invoice prints only the invoice sheet. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #invoice-sheet,
+  #invoice-sheet * {
+    visibility: visible;
+  }
+  #invoice-sheet {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+  }
+}
