@@ -1,204 +1,365 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { fetchOrders, fetchPages, fetchUsage, patchPageConfig, type POrder, type PPage, type PUsage } from "@/api-service/api-service";
-import { getSessionUser, getToken } from "@/api-service/interceptor";
+import {
+  fetchOrders,
+  fetchPages,
+  fetchServices,
+  fetchUsage,
+  patchPageConfig,
+  toggleService,
+  type POrder,
+  type PPage,
+  type PService,
+  type PUsage,
+} from "@/api-service/api-service";
+import { ApiError, clearSession, getSessionUser, type SessionUser } from "@/api-service/interceptor";
 import OwnerNav from "./OwnerNav";
 
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="min-w-[120px] flex-1 px-4 py-3.5 first:pl-0 sm:px-5">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">{label}</div>
-      <div className="tnum mt-1 text-[24px] font-extrabold leading-none text-navy-deep">{value}</div>
-      {sub && <div className="mt-1 text-[12.5px] text-ink-soft">{sub}</div>}
-    </div>
-  );
-}
+const bdt = (n: number) => `BDT ${Math.round(n || 0).toLocaleString("en-US")}`;
 
-function greetingDhaka(): string {
-  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Dhaka" }).format(new Date()));
+function greetingNow(): string {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Dhaka" }).format(new Date()));
   if (h < 12) return "Good morning";
   if (h < 17) return "Good afternoon";
   return "Good evening";
 }
 
 export default function DashboardMain() {
-  const router = useRouter();
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [greeting, setGreeting] = useState("Welcome");
   const [pages, setPages] = useState<PPage[]>([]);
-  const [pageId, setPageId] = useState<string>("");
+  const [page, setPage] = useState<PPage | null>(null);
   const [usage, setUsage] = useState<PUsage | null>(null);
   const [orders, setOrders] = useState<POrder[]>([]);
+  const [services, setServices] = useState<PService[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busyStatus, setBusyStatus] = useState(false);
-  const [firstName, setFirstName] = useState("");
-
-  const page = useMemo(() => pages.find((p) => p.id === pageId) || pages[0], [pages, pageId]);
-
-  const loadPageData = useCallback(async (id: string) => {
-    const [u, o] = await Promise.all([fetchUsage(id), fetchOrders(id)]);
-    setUsage(u);
-    setOrders(o);
-  }, []);
+  const [pauseBusy, setPauseBusy] = useState(false);
+  const [toggling, setToggling] = useState<string>("");
 
   useEffect(() => {
-    if (!getToken()) {
-      router.replace("/owner/login?next=/owner");
-      return;
-    }
-    const u = getSessionUser();
-    if (u?.role === "admin") {
-      router.replace("/admin");
-      return;
-    }
-    if (u) setFirstName((u.name || "").split(" ")[0]);
+    setUser(getSessionUser());
+    setGreeting(greetingNow());
     (async () => {
       try {
-        const ps = await fetchPages();
-        setPages(ps);
-        const first = ps.find((p) => p.status === "active") || ps[0];
-        if (first) {
-          setPageId(first.id);
-          await loadPageData(first.id);
+        const [list, catalog] = await Promise.all([fetchPages(), fetchServices()]);
+        setPages(list);
+        setServices(catalog);
+        if (list.length) setPage(list[0]);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          clearSession();
+          window.location.href = "/owner/login?next=/owner";
+          return;
         }
-      } catch {
-        toast.error("Could not load your Pages. Please refresh.");
+        toast.error("Could not load your pages. Please refresh.");
       } finally {
         setLoading(false);
       }
     })();
-  }, [router, loadPageData]);
+  }, []);
 
-  async function switchPage(id: string) {
-    setPageId(id);
-    await loadPageData(id);
-  }
+  useEffect(() => {
+    if (!page) return;
+    let alive = true;
+    (async () => {
+      const [u, o] = await Promise.all([fetchUsage(page.id), fetchOrders(page.id)]);
+      if (!alive) return;
+      setUsage(u);
+      setOrders(o);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [page?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function togglePause() {
     if (!page) return;
-    const current = page.config.agentStatus || "off";
-    const next = current === "active" ? "paused" : "active";
-    setBusyStatus(true);
+    const next = page.config.agentStatus === "paused" ? "active" : "paused";
+    setPauseBusy(true);
     try {
       const updated = await patchPageConfig(page.id, { agentStatus: next });
-      setPages((ps) => ps.map((p) => (p.id === page.id ? updated : p)));
-      toast.success(next === "paused" ? "Agent paused" : "Agent is live");
+      setPage(updated);
+      setPages((ps) => ps.map((p) => (p.id === updated.id ? updated : p)));
+      toast.success(next === "paused" ? "Agent paused" : "Agent is live again");
     } catch {
-      toast.error("The change did not go through. Please try again.");
+      toast.error("Could not change the agent. Please try again.");
     } finally {
-      setBusyStatus(false);
+      setPauseBusy(false);
     }
   }
 
-  if (loading) {
-    return (
-      <div className="mx-auto w-full max-w-[1240px] px-4 pb-16 sm:px-5">
-        <p className="mt-10 text-[14px] text-ink-faint">Loading your dashboard…</p>
-      </div>
-    );
+  async function onServiceToggle(svc: PService) {
+    if (!page) return;
+    const next = !page.services[svc.id];
+    setToggling(svc.id);
+    try {
+      const map = await toggleService(page.id, svc.id, next);
+      const updated = { ...page, services: map };
+      setPage(updated);
+      setPages((ps) => ps.map((p) => (p.id === updated.id ? updated : p)));
+    } catch {
+      toast.error("Could not change that job. Please try again.");
+    } finally {
+      setToggling("");
+    }
   }
 
-  const status = page?.config.agentStatus || "off";
-  const lowStock = page ? page.products.filter((p) => p.Stock <= 2 && p.Name.trim()) : [];
-  const needs: { key: string; title: string; sub: string }[] = [];
-  if (page && page.status === "pending") needs.push({ key: "pending", title: "Waiting for approval", sub: "Your Page is in the review queue. We approve Pages in person, in order." });
-  if (page && page.verified === false) needs.push({ key: "verify", title: "Prove this Page is yours", sub: `Paste code ${page.verifyCode || ""} into your Page's About section on Facebook, then we mark it verified.` });
-  lowStock.forEach((p) => needs.push({ key: `stock-${p.ID}`, title: `Low stock: ${p.Name}`, sub: `${p.Stock} left. Restock soon, or your agent will offer it while it lasts.` }));
+  const cfg = page?.config;
+  const status = cfg?.agentStatus || "off";
+  const setupReady = Boolean(page && page.products.length > 0);
+  const pendingApproval = page?.status === "pending";
+  const unverified = page ? page.verified === false : false;
+  const lowStock = page ? page.products.filter((p) => (p.Stock ?? 0) <= 2) : [];
+
+  /* Setup progress — every state read from the real Page, never invented. */
+  const caps = cfg?.agentCapabilities || {};
+  const steps = page
+    ? [
+        { label: "Connect your Page", done: page.connectState === "connected" },
+        { label: "Teach it your shop", done: page.products.length > 0 },
+        { label: "Choose its jobs", done: Boolean(caps.orders || caps.cod || caps.delivery || caps.posts || caps.report) || Object.values(page.services || {}).some(Boolean) },
+        { label: "Test it as a customer", done: (usage?.events ?? 0) > 0 },
+        { label: "Go live", done: status === "active" },
+      ]
+    : [];
+  const stepsDone = steps.filter((s) => s.done).length;
+  const setupPct = steps.length ? Math.round((stepsDone / steps.length) * 100) : 0;
+  const setupComplete = steps.length > 0 && stepsDone === steps.length;
+
+  const needs: { text: string; action: string }[] = [];
+  if (page && pendingApproval) needs.push({ text: "Your Page is waiting for approval — the agent cannot go live until it is approved.", action: "See setup" });
+  if (page && unverified) needs.push({ text: `Prove this Page is yours — paste code ${page.verifyCode || ""} into your Page's About section.`, action: "How to verify" });
+  for (const p of lowStock) needs.push({ text: `${p.Name} is low on stock (${p.Stock ?? 0} left).`, action: "Update stock" });
+
+  const statusDot = status === "active" ? "bg-good" : status === "paused" ? "bg-warn" : "bg-ink-faint";
+  const statusLine =
+    status === "active"
+      ? "Your agent is live and answering customers."
+      : status === "paused"
+        ? "Your agent is paused. Customers get no reply while it is paused."
+        : "Your agent is off. Finish setup, then turn it on.";
+
+  const stats: [string, string][] = usage
+    ? [
+        ["Orders", String(usage.orders)],
+        ["Sales", bdt(usage.orderValueBDT)],
+        ["Customer taps", String(usage.taps)],
+        ["AI replies", String(usage.geminiCalls)],
+      ]
+    : [
+        ["Orders", "—"],
+        ["Sales", "—"],
+        ["Customer taps", "—"],
+        ["AI replies", "—"],
+      ];
+
+  const productName = (id: string) => page?.products.find((p) => p.ID === id)?.Name || id;
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-4 pb-16 sm:px-5">
-      <div className="mt-6">
-        <OwnerNav />
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-16">
+      <div className="pt-7">
+        <h1 className="text-[26px] font-extrabold tracking-tight text-navy-deep">
+          {greeting}{user?.name ? `, ${user.name.split(" ")[0]}` : ""}
+        </h1>
+        <p className="mt-0.5 text-[14px] text-ink-soft">Here is what your Page Agent did, and what needs you.</p>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[26px] font-extrabold tracking-tight text-navy-deep sm:text-[30px]">
-            {greetingDhaka()}{firstName ? `, ${firstName}` : ""}
-          </h1>
-          <p className="mt-1 text-[14px] text-ink-soft">
-            {page ? <>Here is what your agent is doing on <strong className="text-ink">{page.name}</strong>.</> : "Your agent's day, at a glance."}
+      <OwnerNav />
+
+      {loading ? (
+        <p className="mt-10 text-[14px] text-ink-soft">Loading your pages…</p>
+      ) : !page ? (
+        <section className="mt-6 rounded-2xl border border-line bg-panel px-6 py-8">
+          <h2 className="text-[18px] font-extrabold text-navy-deep">No Page yet</h2>
+          <p className="mt-1.5 max-w-[52ch] text-[14px] leading-relaxed text-ink-soft">
+            Your account has no Facebook Page attached. Apply for a Page Agent and your
+            dashboard will fill in here.
           </p>
-        </div>
-        {pages.length > 1 && (
-          <div className="flex gap-1 rounded-full border border-line bg-panel p-1" role="tablist" aria-label="Your Pages">
-            {pages.map((p) => (
-              <button key={p.id} role="tab" aria-selected={page?.id === p.id} onClick={() => switchPage(p.id)}
-                className={`rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold transition-colors ${page?.id === p.id ? "bg-accent text-accent-ink" : "text-ink-soft hover:text-ink"}`}>
-                {p.name}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {!page ? (
-        <section className="mt-6 rounded-2xl border border-line bg-panel px-6 py-8 text-center">
-          <h2 className="text-[19px] font-extrabold text-navy-deep">No Page yet</h2>
-          <p className="mx-auto mt-2 max-w-[420px] text-[14px] text-ink-soft">Your workspace is ready. Your Page will appear here as soon as your application is approved.</p>
+          <Link href="/apply" className="mt-4 inline-block rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90">
+            Start your Page Agent
+          </Link>
         </section>
       ) : (
         <>
-          {/* Status + the four numbers: ONE panel, hairline divided */}
-          <section className="mt-6 rounded-2xl border border-line bg-panel">
-            <div className="flex flex-wrap items-center gap-3 px-5 py-4 sm:px-6">
-              <span className={`h-2.5 w-2.5 flex-none rounded-full ${status === "active" ? "bg-good" : status === "paused" ? "bg-warn" : "bg-ink-faint"}`} aria-hidden="true" />
-              <p className="text-[14.5px] text-ink-soft">
-                {status === "active" && <>Your agent is <strong className="text-ink">working</strong> — answering customers and taking orders.</>}
-                {status === "paused" && <>Your agent is <strong className="text-ink">paused</strong> — customers get a polite holding reply.</>}
-                {status === "off" && <>Your agent is <strong className="text-ink">off</strong> — finish the setup to switch it on.</>}
-              </p>
-              <button onClick={togglePause} disabled={busyStatus || page.status !== "active"}
-                className="ml-auto rounded-[10px] bg-accent px-4 py-2 text-[14px] font-bold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-50">
-                {busyStatus ? "Working…" : status === "active" ? "Pause agent" : status === "paused" ? "Resume agent" : "Setup not finished"}
-              </button>
+          {pages.length > 1 && (
+            <div className="mt-5 inline-flex flex-wrap gap-1 rounded-full bg-mist p-1" role="tablist" aria-label="Your pages">
+              {pages.map((p) => (
+                <button
+                  key={p.id}
+                  role="tab"
+                  aria-selected={p.id === page.id}
+                  onClick={() => setPage(p)}
+                  className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${p.id === page.id ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}
+                >
+                  {p.name}
+                </button>
+              ))}
             </div>
-            <div className="flex flex-wrap border-t border-line px-1 sm:px-3">
-              <Stat label="Orders" value={String(usage?.orders ?? 0)} sub="Taken by your agent" />
-              <Stat label="Sales" value={`BDT ${(usage?.orderValueBDT ?? 0).toLocaleString("en-US")}`} sub="From agent orders" />
-              <Stat label="Customer taps" value={String(usage?.taps ?? 0)} sub="Buttons tapped in chat" />
-              <Stat label="AI replies" value={String(usage?.geminiCalls ?? 0)} sub="Free-form answers sent" />
+          )}
+
+          {/* Status + numbers */}
+          <section className="mt-5 rounded-2xl border border-line bg-panel">
+            <div className="flex flex-wrap items-center gap-3 px-6 pt-5">
+              <span className={`h-2.5 w-2.5 rounded-full ${statusDot}`} aria-hidden />
+              <h2 className="text-[17px] font-extrabold text-navy-deep">{page.name}</h2>
+              <span className="text-[13.5px] text-ink-soft">{statusLine}</span>
+              <span className="ml-auto flex items-center gap-3">
+                {!setupReady && <span className="hidden text-[12.5px] text-ink-faint sm:block">Add a product in Page setup to go live</span>}
+                <button
+                  onClick={togglePause}
+                  disabled={pauseBusy || (status !== "paused" && !setupReady)}
+                  className="rounded-[10px] border border-line px-4 py-2 text-[13.5px] font-bold text-ink transition-colors hover:border-ink-faint disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {pauseBusy ? "Working…" : status === "paused" ? "Resume agent" : "Pause agent"}
+                </button>
+              </span>
+            </div>
+            <div className="mt-5 grid grid-cols-2 border-t border-line md:grid-cols-4">
+              {stats.map(([label, value], i) => (
+                <div key={label} className={`px-6 py-4 ${i > 0 ? "border-l border-line" : ""} ${i >= 2 ? "max-md:border-t max-md:border-line" : ""} ${i === 2 ? "max-md:border-l-0" : ""}`}>
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">{label}</div>
+                  <div className="tnum mt-0.5 text-[24px] font-extrabold text-navy-deep">{value}</div>
+                </div>
+              ))}
             </div>
           </section>
 
-          {/* Needs you: hairline rows in one panel */}
-          <section className="mt-6 rounded-2xl border border-line bg-panel">
-            <div className="px-5 pt-5 sm:px-6">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Needs you</div>
-            </div>
-            {needs.length === 0 ? (
-              <p className="px-5 pb-5 pt-2 text-[14.5px] text-ink-soft sm:px-6">Nothing needs you right now. Your agent has the day.</p>
-            ) : (
-              <div className="mt-1 divide-y divide-line pb-2">
-                {needs.map((n) => (
-                  <div key={n.key} className="px-5 py-3.5 sm:px-6">
-                    <div className="text-[14.5px] font-bold text-ink">{n.title}</div>
-                    <div className="mt-0.5 text-[13.5px] text-ink-soft">{n.sub}</div>
-                  </div>
-                ))}
+          {/* Setup progress — only while setup is unfinished */}
+          {!setupComplete && (
+            <section className="mt-5 rounded-2xl border border-line bg-panel px-6 py-5">
+              <div className="flex flex-wrap items-baseline gap-3">
+                <h2 className="text-[16px] font-extrabold text-navy-deep">Finish setting up {page.name}</h2>
+                <span className="tnum text-[13px] font-semibold text-ink-soft">{setupPct}% done</span>
+                <Link href="/owner/setup" className="ml-auto rounded-[10px] bg-accent px-4 py-2 text-[13.5px] font-bold text-accent-ink hover:opacity-90">
+                  Continue setup
+                </Link>
               </div>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-mist">
+                <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${setupPct}%` }} />
+              </div>
+              <ul className="mt-2 divide-y divide-line">
+                {steps.map((s, i) => (
+                  <li key={s.label} className="flex items-center gap-3 py-2.5 text-[14px]">
+                    <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${s.done ? "bg-accent text-accent-ink" : "border border-line text-ink-faint"}`}>
+                      {s.done ? "✓" : i + 1}
+                    </span>
+                    <span className={s.done ? "text-ink-soft line-through decoration-line" : "font-semibold text-ink"}>{s.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* Needs you */}
+          <section className="mt-5 rounded-2xl border border-line bg-panel px-6 py-5">
+            <h2 className="text-[16px] font-extrabold text-navy-deep">Needs you</h2>
+            {needs.length === 0 ? (
+              <p className="mt-2 text-[14px] text-ink-soft">Nothing needs you right now. Your agent is handling the Page.</p>
+            ) : (
+              <ul className="mt-1 divide-y divide-line">
+                {needs.map((n) => (
+                  <li key={n.text} className="flex flex-wrap items-center gap-3 py-3">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-warn" aria-hidden />
+                    <span className="min-w-0 flex-1 text-[14px] text-ink">{n.text}</span>
+                    <Link href="/owner/setup" className="text-[13.5px] font-bold text-accent">{n.action} →</Link>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
 
-          {/* Recent orders: hairline rows, numbers right */}
-          <section className="mt-6 rounded-2xl border border-line bg-panel">
-            <div className="px-5 pt-5 sm:px-6">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Recent orders</div>
-            </div>
-            {orders.length === 0 ? (
-              <p className="px-5 pb-5 pt-2 text-[14.5px] text-ink-soft sm:px-6">No orders yet — orders your agent takes will appear here, newest first.</p>
-            ) : (
-              <div className="mt-1 divide-y divide-line pb-2">
-                {orders.slice(0, 5).map((o) => (
-                  <div key={o.id} className="flex items-baseline justify-between gap-4 px-5 py-3.5 sm:px-6">
-                    <div>
-                      <span className="text-[14.5px] font-bold text-ink">{o.product || "Order"}</span>
-                      <span className="text-[13px] text-ink-faint"> · {o.customer || o.id}{o.status ? ` · ${o.status}` : ""}</span>
-                    </div>
-                    <span className="tnum text-[14.5px] font-extrabold text-navy-deep">{typeof o.total === "number" ? `BDT ${o.total.toLocaleString("en-US")}` : ""}</span>
-                  </div>
-                ))}
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
+            {/* Agent jobs */}
+            <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+              <h2 className="text-[16px] font-extrabold text-navy-deep">Agent jobs</h2>
+              <p className="mt-0.5 text-[13px] text-ink-soft">Turn a job on and the agent starts doing it for this Page.</p>
+              {services.length === 0 ? (
+                <p className="mt-3 text-[14px] text-ink-soft">Jobs could not load right now.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-line">
+                  {services.map((svc) => {
+                    const on = Boolean(page.services[svc.id]);
+                    return (
+                      <li key={svc.id} className="flex items-center gap-3 py-3">
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[14px] font-semibold text-ink">{svc.name}</span>
+                          <span className="block truncate text-[12.5px] text-ink-soft">{svc.blurb}</span>
+                        </span>
+                        <button
+                          role="switch"
+                          aria-checked={on}
+                          aria-label={svc.name}
+                          disabled={toggling === svc.id}
+                          onClick={() => onServiceToggle(svc)}
+                          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${on ? "bg-accent" : "bg-line"}`}
+                        >
+                          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            {/* What the agent knows */}
+            <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+              <div className="flex items-baseline gap-3">
+                <h2 className="text-[16px] font-extrabold text-navy-deep">What your agent knows</h2>
+                <Link href="/owner/setup" className="ml-auto text-[13.5px] font-bold text-accent">Teach it more →</Link>
               </div>
+              <dl className="mt-2 divide-y divide-line text-[14px]">
+                <div className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="text-ink-soft">Products</dt>
+                  <dd className="tnum font-semibold text-ink">{page.products.length} taught</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="text-ink-soft">Answers you taught</dt>
+                  <dd className="tnum font-semibold text-ink">{page.examples.length}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="text-ink-soft">Delivery charge</dt>
+                  <dd className="tnum font-semibold text-ink">{bdt(cfg?.deliveryInside || 0)} inside · {bdt(cfg?.deliveryOutside || 0)} outside</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="text-ink-soft">Voice</dt>
+                  <dd className="font-semibold capitalize text-ink">{cfg?.tone || "friendly"} · {cfg?.replyLength || "balanced"} replies</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="text-ink-soft">Shop hours</dt>
+                  <dd className="font-semibold text-ink">{cfg?.hours || "Not set"}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="text-ink-soft">bKash number</dt>
+                  <dd className="tnum font-semibold text-ink">{cfg?.bkashNumber || "Not set"}</dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+
+          {/* Recent orders */}
+          <section className="mt-5 rounded-2xl border border-line bg-panel px-6 py-5">
+            <h2 className="text-[16px] font-extrabold text-navy-deep">Recent orders</h2>
+            {orders.length === 0 ? (
+              <p className="mt-2 text-[14px] text-ink-soft">
+                No orders yet. When a customer orders through the agent, it appears here.
+                Try the test chat in Page setup to see one happen.
+              </p>
+            ) : (
+              <ul className="mt-1 divide-y divide-line">
+                {orders.slice(0, 8).map((o) => (
+                  <li key={o.orderId} className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-3 text-[14px]">
+                    <span className="font-semibold text-ink">{productName(o.productId)}{o.qty > 1 ? ` × ${o.qty}` : ""}</span>
+                    <span className="text-ink-soft">{o.name} · {o.orderId}</span>
+                    <span className="ml-auto flex items-baseline gap-4">
+                      <span className="capitalize text-ink-soft">{o.status}</span>
+                      <span className="tnum font-bold text-ink">{bdt(o.total)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
         </>

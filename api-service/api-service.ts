@@ -85,14 +85,24 @@ export interface PUsage {
 }
 
 export interface POrder {
+  orderId: string;
+  pageId: string;
+  date: string;
+  name: string;
+  phone: string;
+  address: string;
+  productId: string;
+  size: string;
+  color: string;
+  qty: number;
+  total: number;
+  status: string;
+}
+
+export interface PService {
   id: string;
-  customer?: string;
-  product?: string;
-  qty?: number;
-  total?: number;
-  status?: string;
-  time?: string;
-  [key: string]: unknown;
+  name: string;
+  blurb: string;
 }
 
 /* ------------------------------- auth ------------------------------- */
@@ -126,7 +136,7 @@ export async function fetchPage(id: string): Promise<PPage> {
 }
 
 export async function patchPageConfig(id: string, patch: Record<string, unknown>): Promise<PPage> {
-  const j = await api<{ page: PPage }>(Endpoints.page(id), {
+  const j = await api<{ page: PPage }>(Endpoints.pageConfig(id), {
     method: "PATCH",
     body: JSON.stringify(patch),
   });
@@ -135,8 +145,8 @@ export async function patchPageConfig(id: string, patch: Record<string, unknown>
 
 export async function fetchUsage(id: string): Promise<PUsage | null> {
   try {
-    const j = await api<{ usage: PUsage }>(Endpoints.usage(id));
-    return j.usage || null;
+    /* The usage endpoint returns the summary object itself, unwrapped. */
+    return await api<PUsage>(Endpoints.usage(id));
   } catch {
     return null;
   }
@@ -144,27 +154,47 @@ export async function fetchUsage(id: string): Promise<PUsage | null> {
 
 export async function fetchOrders(id: string): Promise<POrder[]> {
   try {
-    const j = await api<{ orders: POrder[] }>(`${Endpoints.page(id)}/orders`);
+    const j = await api<{ orders: POrder[] }>(Endpoints.orders(id));
     return j.orders || [];
   } catch {
     return [];
   }
 }
 
-/* ------------------------------ sandbox ----------------------------- */
-
-export interface SandboxReply {
-  replies?: string[];
-  buttons?: string[];
-  order?: POrder | null;
-  [key: string]: unknown;
+export async function fetchServices(): Promise<PService[]> {
+  try {
+    const j = await api<{ services: PService[] }>(Endpoints.services);
+    return j.services || [];
+  } catch {
+    return [];
+  }
 }
 
-export async function sandboxChat(pageId: string, body: { text?: string; action?: string; productId?: string }): Promise<SandboxReply> {
-  return api<SandboxReply>(Endpoints.sandboxChat, {
+export async function toggleService(id: string, serviceId: string, on: boolean): Promise<Record<string, boolean>> {
+  const j = await api<{ services: Record<string, boolean> }>(Endpoints.serviceToggle(id), {
+    method: "POST",
+    body: JSON.stringify({ serviceId, on }),
+  });
+  return j.services || {};
+}
+
+export async function connectPage(id: string): Promise<void> {
+  await api(Endpoints.connectPage, { method: "POST", body: JSON.stringify({ pageId: id }) });
+}
+
+/* ------------------------------ sandbox ----------------------------- */
+
+export interface SandboxReplyItem {
+  text: string;
+  quickReplies?: { title: string; payload: string }[];
+}
+
+export async function sandboxChat(pageId: string, body: { text?: string; payload?: string }): Promise<SandboxReplyItem[]> {
+  const j = await api<{ replies: SandboxReplyItem[] }>(Endpoints.sandboxChat, {
     method: "POST",
     body: JSON.stringify({ pageId, userId: "owner-sandbox", ...body }),
   });
+  return j.replies || [];
 }
 
 /* ---------------------------- applications --------------------------- */

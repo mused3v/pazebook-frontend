@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 const TABS = [
   { href: "/owner", label: "Dashboard" },
+  { href: "/owner/setup", label: "Page setup" },
   { href: "/owner/settings", label: "Settings" },
 ];
 

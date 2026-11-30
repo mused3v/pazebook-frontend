@@ -1,0 +1,563 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
+import {
+  connectPage,
+  fetchPages,
+  patchPageConfig,
+  type PExample,
+  type PPage,
+  type PPageConfig,
+  type PProduct,
+} from "@/api-service/api-service";
+import { ApiError, clearSession } from "@/api-service/interceptor";
+import OwnerNav from "./OwnerNav";
+import SandboxChat from "./SandboxChat";
+
+const STEPS = [
+  { id: "connect", label: "Connect" },
+  { id: "teach", label: "Teach" },
+  { id: "choose", label: "Choose jobs" },
+  { id: "test", label: "Test" },
+  { id: "live", label: "Go live" },
+] as const;
+type StepId = (typeof STEPS)[number]["id"];
+
+const CAPABILITIES: { key: string; name: string; blurb: string }[] = [
+  { key: "answer", name: "Answer questions", blurb: "Replies to customer questions from what you taught it — never from outside your shop." },
+  { key: "orders", name: "Take orders", blurb: "Guides the customer through product, size, quantity and address, then writes the order." },
+  { key: "cod", name: "Confirm COD orders", blurb: "Confirms cash-on-delivery orders and the delivery charge with the customer." },
+  { key: "delivery", name: "Delivery updates", blurb: "Tells customers the charge and delivery time for inside and outside the city." },
+  { key: "posts", name: "Draft posts", blurb: "Prepares post ideas and captions for you. Drafts only — you approve before anything publishes." },
+  { key: "report", name: "Daily report", blurb: "Sends you a plain summary of orders, questions and what needs you." },
+];
+
+const TOPICS = ["General", "Greetings", "Products", "Delivery", "Offers", "Tricky customers", "Voice"];
+
+const TRICK_TEMPLATES: PExample[] = [
+  { Question: "Customer says: bKash korechi, screenshot pathiyechi (but no real payment)", Answer: "Order confirm korar age amra payment ta check kore nebo. Apnar bKash number er last 4 digit bolun, amra mileye janacchi.", Topic: "Tricky customers" },
+  { Question: "Customer pressures: delivery charge free na dile order korbo na", Answer: "Dukkhito, delivery charge free deya jay na. Tobe [amount] takar upore order korle delivery free paben.", Topic: "Tricky customers" },
+  { Question: "Customer says: product pathiye din, taka pore dibo", Answer: "Amra cash on delivery te product pathai — product hate peye check kore taka diben. Age taka deyar dorkar nai, pore deyar o option nai.", Topic: "Tricky customers" },
+  { Question: "Customer claims a much lower price from another page", Answer: "Onno page er price niye amra bolte parbo na. Amader price quality onujayi thik kora. Apni product hate peye check kore kinben — risk nai.", Topic: "Tricky customers" },
+  { Question: "Customer asks for a huge discount, far beyond the limit", Answer: "Eto discount deya possible na. Sorbochcho [maxDiscount]% porjonto ami chhar dite pari — ete apnar total hobe [total].", Topic: "Tricky customers" },
+];
+
+const inputCls = "w-full rounded-[10px] border border-line bg-panel px-3.5 py-2.5 text-[14.5px] text-ink outline-none placeholder:text-ink-faint focus:border-accent";
+const labelCls = "mb-1.5 block text-[12.5px] font-semibold text-ink-soft";
+
+function Seg<T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="inline-flex flex-wrap gap-1 rounded-full bg-mist p-1">
+      {options.map((o) => (
+        <button key={o.v} type="button" onClick={() => onChange(o.v)} className={`rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${value === o.v ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Toggle({ on, onClick, label, busy }: { on: boolean; onClick: () => void; label: string; busy?: boolean }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={busy} onClick={onClick} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${on ? "bg-accent" : "bg-line"}`}>
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
+    </button>
+  );
+}
+
+export default function SetupMain() {
+  const [pages, setPages] = useState<PPage[]>([]);
+  const [page, setPage] = useState<PPage | null>(null);
+  const [step, setStep] = useState<StepId>("teach");
+  const [loading, setLoading] = useState(true);
+
+  const [cfg, setCfg] = useState<PPageConfig | null>(null);
+  const [products, setProducts] = useState<PProduct[]>([]);
+  const [examples, setExamples] = useState<PExample[]>([]);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [connectBusy, setConnectBusy] = useState(false);
+  const [capBusy, setCapBusy] = useState("");
+
+  const [np, setNp] = useState({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "" });
+  const [ne, setNe] = useState<PExample>({ Question: "", Answer: "", Topic: "General" });
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const list = await fetchPages();
+        setPages(list);
+        if (list.length) selectPage(list[0], true);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          clearSession();
+          window.location.href = "/owner/login?next=/owner/setup";
+          return;
+        }
+        toast.error("Could not load your pages. Please refresh.");
+      } finally {
+        setLoading(false);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function selectPage(p: PPage, force = false) {
+    if (!force && dirty && page && p.id !== page.id) {
+      if (!window.confirm("You have unsaved changes for this Page. Switch Page and lose them?")) return;
+    }
+    setPage(p);
+    setCfg({ ...p.config });
+    setProducts(p.products.map((x) => ({ ...x })));
+    setExamples(p.examples.map((x) => ({ ...x })));
+    setDirty(false);
+  }
+
+  const touch = () => setDirty(true);
+  const setC = <K extends keyof PPageConfig>(k: K, v: PPageConfig[K]) => {
+    setCfg((c) => (c ? { ...c, [k]: v } : c));
+    touch();
+  };
+
+  async function saveTeach() {
+    if (!page || !cfg) return;
+    setSaving(true);
+    try {
+      const updated = await patchPageConfig(page.id, { ...cfg, products, examples });
+      setPage(updated);
+      setPages((ps) => ps.map((p) => (p.id === updated.id ? updated : p)));
+      setCfg({ ...updated.config });
+      setProducts(updated.products.map((x) => ({ ...x })));
+      setExamples(updated.examples.map((x) => ({ ...x })));
+      setDirty(false);
+      toast.success("Saved — your agent now knows this");
+    } catch {
+      toast.error("Could not save. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onConnect() {
+    if (!page) return;
+    setConnectBusy(true);
+    try {
+      await connectPage(page.id);
+      const updated = { ...page, connectState: "connected" };
+      setPage(updated);
+      setPages((ps) => ps.map((p) => (p.id === updated.id ? updated : p)));
+      toast.success("Page marked as connected");
+    } catch {
+      toast.error("Could not connect. Please try again.");
+    } finally {
+      setConnectBusy(false);
+    }
+  }
+
+  async function onCapability(key: string) {
+    if (!page || !cfg) return;
+    const next = !(cfg.agentCapabilities?.[key] ?? false);
+    setCapBusy(key);
+    try {
+      const updated = await patchPageConfig(page.id, { agentCapabilities: { [key]: next } });
+      setPage(updated);
+      setPages((ps) => ps.map((p) => (p.id === updated.id ? updated : p)));
+      setCfg({ ...updated.config });
+    } catch {
+      toast.error("Could not change that job. Please try again.");
+    } finally {
+      setCapBusy("");
+    }
+  }
+
+  async function setStatus(next: "active" | "paused") {
+    if (!page) return;
+    try {
+      const updated = await patchPageConfig(page.id, { agentStatus: next });
+      setPage(updated);
+      setPages((ps) => ps.map((p) => (p.id === updated.id ? updated : p)));
+      setCfg({ ...updated.config });
+      toast.success(next === "active" ? "Your agent is live" : "Agent paused");
+    } catch {
+      toast.error("Could not change the agent. Please try again.");
+    }
+  }
+
+  const caps = cfg?.agentCapabilities || {};
+  const stepDone: Record<StepId, boolean> = {
+    connect: page?.connectState === "connected",
+    teach: (page?.products.length ?? 0) > 0,
+    choose: Boolean(caps.orders || caps.cod || caps.delivery || caps.posts || caps.report),
+    test: false,
+    live: cfg?.agentStatus === "active",
+  };
+  const readiness = useMemo(() => {
+    const items = [
+      { label: "Page connected", done: page?.connectState === "connected" },
+      { label: "At least one product taught", done: (page?.products.length ?? 0) > 0 },
+      { label: "Ownership verified", done: page?.verified !== false },
+      { label: "Page approved", done: page?.status === "active" },
+      { label: "Agent turned on", done: cfg?.agentStatus === "active" },
+    ];
+    return { items, pct: Math.round((items.filter((i) => i.done).length / items.length) * 100) };
+  }, [page, cfg]);
+
+  const newProductReady = np.Name.trim() !== "" && Number(np.Price) > 0;
+
+  return (
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-16">
+      <div className="pt-7">
+        <h1 className="text-[26px] font-extrabold tracking-tight text-navy-deep">Page setup</h1>
+        <p className="mt-0.5 text-[14px] text-ink-soft">Connect your Page, teach the agent your shop, choose its jobs, test it, then go live.</p>
+      </div>
+      <OwnerNav />
+
+      {loading ? (
+        <p className="mt-10 text-[14px] text-ink-soft">Loading your pages…</p>
+      ) : !page || !cfg ? (
+        <section className="mt-6 rounded-2xl border border-line bg-panel px-6 py-8">
+          <h2 className="text-[18px] font-extrabold text-navy-deep">No Page yet</h2>
+          <p className="mt-1.5 text-[14px] text-ink-soft">Apply for a Page Agent first — setup opens once your Page exists.</p>
+          <Link href="/apply" className="mt-4 inline-block rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90">Start your Page Agent</Link>
+        </section>
+      ) : (
+        <>
+          {pages.length > 1 && (
+            <div className="mt-5 inline-flex flex-wrap gap-1 rounded-full bg-mist p-1" role="tablist" aria-label="Your pages">
+              {pages.map((p) => (
+                <button key={p.id} role="tab" aria-selected={p.id === page.id} onClick={() => selectPage(p)} className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${p.id === page.id ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-5 grid gap-5 lg:grid-cols-[220px_1fr]">
+            {/* Step rail */}
+            <nav className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible" aria-label="Setup steps">
+              {STEPS.map((s, i) => (
+                <button
+                  key={s.id}
+                  onClick={() => setStep(s.id)}
+                  className={`flex shrink-0 items-center gap-2.5 rounded-full px-3.5 py-2 text-left text-[14px] font-semibold transition-colors lg:rounded-[10px] ${step === s.id ? "bg-mist text-ink" : "text-ink-soft hover:text-ink"}`}
+                >
+                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${stepDone[s.id] ? "bg-accent text-accent-ink" : "border border-line text-ink-faint"}`}>
+                    {stepDone[s.id] ? "✓" : i + 1}
+                  </span>
+                  {s.label}
+                </button>
+              ))}
+            </nav>
+
+            <div className="min-w-0">
+              {step === "connect" && (
+                <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+                  <h2 className="text-[16px] font-extrabold text-navy-deep">Connect {page.name}</h2>
+                  <dl className="mt-2 divide-y divide-line text-[14px]">
+                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Facebook Page</dt><dd className="font-semibold text-ink">{page.pageUrl || page.name}</dd></div>
+                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Connection</dt><dd className="font-semibold text-ink">{page.connectState === "connected" ? "Connected" : "Not connected yet"}</dd></div>
+                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Approval</dt><dd className="font-semibold capitalize text-ink">{page.status || "active"}</dd></div>
+                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Ownership</dt><dd className="font-semibold text-ink">{page.verified === false ? `Not proven yet — your code is ${page.verifyCode || ""}` : "Proven"}</dd></div>
+                  </dl>
+                  {page.verified === false && (
+                    <p className="mt-2 rounded-[10px] bg-mist px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-soft">
+                      Paste your code <strong className="tnum text-ink">{page.verifyCode}</strong> into your Page&apos;s About section on Facebook, then tell us — we check it and mark the Page yours.
+                    </p>
+                  )}
+                  {page.connectState !== "connected" ? (
+                    <>
+                      <button onClick={onConnect} disabled={connectBusy} className="mt-4 rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
+                        {connectBusy ? "Connecting…" : "Mark as connected"}
+                      </button>
+                      <p className="mt-2 text-[12.5px] text-ink-faint">The full one-tap connect through Facebook&apos;s own official flow is on the roadmap. We never ask for your Facebook password.</p>
+                    </>
+                  ) : (
+                    <p className="mt-3 text-[14px] font-semibold text-good">Connected. Your agent can work on this Page.</p>
+                  )}
+                </section>
+              )}
+
+              {step === "teach" && (
+                <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <h2 className="text-[16px] font-extrabold text-navy-deep">Teach {page.name}</h2>
+                    <span className="text-[13px] text-ink-soft">
+                      <span className="tnum font-semibold text-ink">{products.length}</span> products · <span className="tnum font-semibold text-ink">{examples.length}</span> taught answers ·{" "}
+                      <span className="tnum font-semibold text-ink">BDT {cfg.deliveryInside}</span> delivery inside
+                    </span>
+                  </div>
+
+                  {/* Say hello */}
+                  <h3 className="mt-6 text-[14px] font-extrabold text-navy-deep">Say hello</h3>
+                  <div className="mt-2 grid gap-4 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <label className={labelCls} htmlFor="welcome">Welcome message — the first thing a customer sees</label>
+                      <textarea id="welcome" rows={2} value={cfg.welcome} onChange={(e) => setC("welcome", e.target.value)} className={inputCls} />
+                    </div>
+                    <div>
+                      <label className={labelCls} htmlFor="hours">Shop hours</label>
+                      <input id="hours" value={cfg.hours} onChange={(e) => setC("hours", e.target.value)} className={inputCls} placeholder="e.g. 9am – 10pm" />
+                    </div>
+                    <div>
+                      <label className={labelCls} htmlFor="handover">Your phone (when the agent hands a customer to you)</label>
+                      <input id="handover" value={cfg.handoverPhone || ""} onChange={(e) => setC("handoverPhone", e.target.value)} className={inputCls} placeholder="01XXXXXXXXX" />
+                    </div>
+                  </div>
+
+                  {/* Products */}
+                  <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">What you sell</h3>
+                  {products.length === 0 ? (
+                    <p className="mt-2 text-[14px] text-ink-soft">No products yet. Add your first product below — the agent can only sell what it knows.</p>
+                  ) : (
+                    <ul className="mt-2 divide-y divide-line">
+                      {products.map((p, i) => (
+                        <li key={p.ID} className="grid items-end gap-3 py-3 sm:grid-cols-[1fr_110px_90px_auto]">
+                          <div>
+                            <label className={labelCls}>Name</label>
+                            <input value={p.Name} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Name: e.target.value } : x))); touch(); }} className={inputCls} />
+                          </div>
+                          <div>
+                            <label className={labelCls}>Price (BDT)</label>
+                            <input type="number" min={0} value={p.Price} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Price: Number(e.target.value) || 0 } : x))); touch(); }} className={`${inputCls} tnum`} />
+                          </div>
+                          <div>
+                            <label className={labelCls}>Stock</label>
+                            <input type="number" min={0} value={p.Stock} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Stock: Number(e.target.value) || 0 } : x))); touch(); }} className={`${inputCls} tnum`} />
+                          </div>
+                          <button type="button" onClick={() => { setProducts((ps) => ps.filter((_, j) => j !== i)); touch(); }} className="rounded-[10px] border border-line px-3 py-2.5 text-[13px] font-bold text-bad">Remove</button>
+                          <div className="grid grid-cols-2 gap-3 sm:col-span-4 sm:grid-cols-3">
+                            <div><label className={labelCls}>Old price (BDT, optional)</label><input type="number" min={0} value={p.OldPrice || ""} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, OldPrice: Number(e.target.value) || undefined } : x))); touch(); }} className={`${inputCls} tnum`} /></div>
+                            <div><label className={labelCls}>Sizes (comma separated)</label><input value={p.Size} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Size: e.target.value } : x))); touch(); }} className={inputCls} placeholder="M, L, XL" /></div>
+                            <div><label className={labelCls}>Colors (comma separated)</label><input value={p.Color} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Color: e.target.value } : x))); touch(); }} className={inputCls} placeholder="Black, Maroon" /></div>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-3 rounded-[10px] bg-mist px-4 py-3.5">
+                    <div className="grid gap-3 sm:grid-cols-[1fr_110px_90px_auto] sm:items-end">
+                      <div><label className={labelCls}>Product name</label><input value={np.Name} onChange={(e) => setNp({ ...np, Name: e.target.value })} className={inputCls} placeholder="e.g. Cotton Kurti" /></div>
+                      <div><label className={labelCls}>Price (BDT)</label><input type="number" min={0} value={np.Price} onChange={(e) => setNp({ ...np, Price: e.target.value })} className={`${inputCls} tnum`} /></div>
+                      <div><label className={labelCls}>Stock</label><input type="number" min={0} value={np.Stock} onChange={(e) => setNp({ ...np, Stock: e.target.value })} className={`${inputCls} tnum`} /></div>
+                      <button
+                        type="button"
+                        disabled={!newProductReady}
+                        onClick={() => { setProducts((ps) => [...ps, { ID: `p-${Date.now().toString(36)}`, Name: np.Name.trim(), Price: Number(np.Price) || 0, OldPrice: Number(np.OldPrice) || undefined, Size: np.Size, Color: np.Color, Stock: Number(np.Stock) || 0 }]); setNp({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "" }); touch(); }}
+                        className="rounded-[10px] bg-accent px-4 py-2.5 text-[14px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50"
+                      >
+                        Add
+                      </button>
+                    </div>
+                    <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                      <div><label className={labelCls}>Old price (optional)</label><input type="number" min={0} value={np.OldPrice} onChange={(e) => setNp({ ...np, OldPrice: e.target.value })} className={`${inputCls} tnum`} /></div>
+                      <div><label className={labelCls}>Sizes</label><input value={np.Size} onChange={(e) => setNp({ ...np, Size: e.target.value })} className={inputCls} placeholder="M, L, XL" /></div>
+                      <div><label className={labelCls}>Colors</label><input value={np.Color} onChange={(e) => setNp({ ...np, Color: e.target.value })} className={inputCls} placeholder="Black, Maroon" /></div>
+                    </div>
+                    {!newProductReady && <p className="mt-2 text-[12.5px] text-ink-faint">Write the product name and its price — then Add wakes up.</p>}
+                  </div>
+
+                  {/* Delivery & payment */}
+                  <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Delivery &amp; payment</h3>
+                  <div className="mt-2 grid gap-4 sm:grid-cols-2">
+                    <div><label className={labelCls}>Delivery charge — inside the city (BDT)</label><input type="number" min={0} value={cfg.deliveryInside} onChange={(e) => setC("deliveryInside", Number(e.target.value) || 0)} className={`${inputCls} tnum`} /></div>
+                    <div><label className={labelCls}>Delivery charge — outside (BDT)</label><input type="number" min={0} value={cfg.deliveryOutside} onChange={(e) => setC("deliveryOutside", Number(e.target.value) || 0)} className={`${inputCls} tnum`} /></div>
+                    <div><label className={labelCls}>Delivery time — inside</label><input value={cfg.deliveryEtaInside || ""} onChange={(e) => setC("deliveryEtaInside", e.target.value)} className={inputCls} placeholder="e.g. 24 hours" /></div>
+                    <div><label className={labelCls}>Delivery time — outside</label><input value={cfg.deliveryEtaOutside || ""} onChange={(e) => setC("deliveryEtaOutside", e.target.value)} className={inputCls} placeholder="e.g. 2–3 days" /></div>
+                    <div><label className={labelCls}>Advance for outside orders (BDT)</label><input type="number" min={0} value={cfg.advanceOutside || 0} onChange={(e) => setC("advanceOutside", Number(e.target.value) || 0)} className={`${inputCls} tnum`} /></div>
+                    <div><label className={labelCls}>bKash number</label><input value={cfg.bkashNumber || ""} onChange={(e) => setC("bkashNumber", e.target.value)} className={`${inputCls} tnum`} placeholder="01XXXXXXXXX" /></div>
+                    <div className="sm:col-span-2"><label className={labelCls}>bKash rule (what the agent tells customers)</label><input value={cfg.bkashRule || ""} onChange={(e) => setC("bkashRule", e.target.value)} className={inputCls} placeholder="e.g. Send money only, no cash-in" /></div>
+                  </div>
+
+                  {/* Offers & rules */}
+                  <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Offers &amp; rules</h3>
+                  <div className="mt-2 space-y-4">
+                    <div className="flex items-center gap-3">
+                      <Toggle on={cfg.discountAllowed} label="Discounts allowed" onClick={() => setC("discountAllowed", !cfg.discountAllowed)} />
+                      <span className="text-[14px] font-semibold text-ink">The agent may offer discounts</span>
+                      {cfg.discountAllowed && (
+                        <span className="ml-auto flex items-center gap-2 text-[13.5px] text-ink-soft">up to
+                          <input type="number" min={0} max={90} value={cfg.maxDiscountPct || 0} onChange={(e) => setC("maxDiscountPct", Number(e.target.value) || 0)} className="tnum w-20 rounded-[10px] border border-line bg-panel px-2.5 py-1.5 text-right text-[14px] text-ink outline-none focus:border-accent" />%
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink">When a customer bargains</span>
+                      <span className="ml-auto"><Seg value={cfg.negotiationStyle || "fixed"} options={[{ v: "fixed", label: "Price is fixed" }, { v: "flexible", label: "Can come down a little" }]} onChange={(v) => setC("negotiationStyle", v)} /></span>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div><label className={labelCls}>Free delivery above (BDT, 0 = never)</label><input type="number" min={0} value={cfg.freeDeliveryAbove || 0} onChange={(e) => setC("freeDeliveryAbove", Number(e.target.value) || 0)} className={`${inputCls} tnum`} /></div>
+                      <div><label className={labelCls}>Minimum order (BDT, 0 = none)</label><input type="number" min={0} value={cfg.minOrder || 0} onChange={(e) => setC("minOrder", Number(e.target.value) || 0)} className={`${inputCls} tnum`} /></div>
+                    </div>
+                    <div>
+                      <label className={labelCls}>Return policy — said in your words</label>
+                      <textarea rows={2} value={cfg.returnPolicy || ""} onChange={(e) => setC("returnPolicy", e.target.value)} className={inputCls} placeholder="e.g. Damaged product hole 7 diner moddhe change kore deya hobe" />
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Toggle on={Boolean(cfg.upsell)} label="Suggest one more item" onClick={() => setC("upsell", !cfg.upsell)} />
+                      <span className="text-[14px] font-semibold text-ink">Agent may suggest one more item before checkout</span>
+                    </div>
+                  </div>
+
+                  {/* Taught answers */}
+                  <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Answers you teach</h3>
+                  <p className="mt-1 text-[13.5px] text-ink-soft">When a customer&apos;s words match a question here, the agent answers with your words — exactly, word for word.</p>
+                  {examples.length > 0 && (
+                    <ul className="mt-2 divide-y divide-line">
+                      {examples.map((ex, i) => (
+                        <li key={i} className="py-3">
+                          <div className="grid gap-3 sm:grid-cols-[130px_1fr_auto]">
+                            <select value={ex.Topic || "General"} onChange={(e) => { setExamples((es) => es.map((x, j) => (j === i ? { ...x, Topic: e.target.value } : x))); touch(); }} className={inputCls} aria-label="Topic">
+                              {TOPICS.map((t) => (<option key={t} value={t}>{t}</option>))}
+                            </select>
+                            <input value={ex.Question} onChange={(e) => { setExamples((es) => es.map((x, j) => (j === i ? { ...x, Question: e.target.value } : x))); touch(); }} className={inputCls} placeholder="Customer asks…" aria-label="Question" />
+                            <button type="button" onClick={() => { setExamples((es) => es.filter((_, j) => j !== i)); touch(); }} className="rounded-[10px] border border-line px-3 py-2.5 text-[13px] font-bold text-bad">Remove</button>
+                          </div>
+                          <textarea rows={2} value={ex.Answer} onChange={(e) => { setExamples((es) => es.map((x, j) => (j === i ? { ...x, Answer: e.target.value } : x))); touch(); }} className={`${inputCls} mt-2`} placeholder="The agent answers…" aria-label="Answer" />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-3 rounded-[10px] bg-mist px-4 py-3.5">
+                    <div className="grid gap-3 sm:grid-cols-[130px_1fr]">
+                      <select value={ne.Topic} onChange={(e) => setNe({ ...ne, Topic: e.target.value })} className={inputCls} aria-label="New answer topic">
+                        {TOPICS.map((t) => (<option key={t} value={t}>{t}</option>))}
+                      </select>
+                      <input value={ne.Question} onChange={(e) => setNe({ ...ne, Question: e.target.value })} className={inputCls} placeholder="A situation or question customers bring…" />
+                    </div>
+                    <textarea rows={2} value={ne.Answer} onChange={(e) => setNe({ ...ne, Answer: e.target.value })} className={`${inputCls} mt-2`} placeholder="What the agent should say, in your words…" />
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={!ne.Question.trim() || !ne.Answer.trim()}
+                        onClick={() => { setExamples((es) => [...es, { ...ne, Question: ne.Question.trim(), Answer: ne.Answer.trim() }]); setNe({ Question: "", Answer: "", Topic: ne.Topic }); touch(); }}
+                        className="rounded-[10px] bg-accent px-4 py-2 text-[13.5px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50"
+                      >
+                        Add answer
+                      </button>
+                      <span className="text-[12.5px] text-ink-faint">Teach the same situation a few ways — customers ask in many ways.</span>
+                    </div>
+                    <div className="mt-3 border-t border-line pt-3">
+                      <div className="text-[12.5px] font-semibold text-ink-soft">Start from a tricky-customer template:</div>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {TRICK_TEMPLATES.map((t) => (
+                          <button key={t.Question} type="button" onClick={() => setNe({ Question: t.Question, Answer: t.Answer, Topic: t.Topic })} className="rounded-full border border-line bg-panel px-3 py-1 text-[12.5px] font-semibold text-ink-soft hover:text-ink">
+                            {t.Question.slice(18, 58)}…
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Voice */}
+                  <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Your voice</h3>
+                  <div className="mt-2 space-y-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink">Tone</span>
+                      <span className="ml-auto"><Seg value={cfg.tone} options={[{ v: "friendly", label: "Friendly" }, { v: "formal", label: "Formal" }, { v: "short", label: "Short" }]} onChange={(v) => setC("tone", v)} /></span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink">Reply length</span>
+                      <span className="ml-auto"><Seg value={cfg.replyLength || "balanced"} options={[{ v: "short", label: "Short" }, { v: "balanced", label: "Balanced" }, { v: "detailed", label: "Detailed" }]} onChange={(v) => setC("replyLength", v)} /></span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink">When the agent does not know</span>
+                      <span className="ml-auto"><Seg value={cfg.fallbackMode || "knowledge-only"} options={[{ v: "knowledge-only", label: "Only what I taught" }, { v: "best-effort", label: "Try its best" }]} onChange={(v) => setC("fallbackMode", v)} /></span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink">After hours</span>
+                      <span className="ml-auto"><Seg value={cfg.afterHoursMode || "agent"} options={[{ v: "agent", label: "Agent keeps working" }, { v: "collect", label: "Take the message" }, { v: "notice", label: "Send closed notice" }]} onChange={(v) => setC("afterHoursMode", v)} /></span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Toggle on={Boolean(cfg.emojiUse)} label="Use emoji" onClick={() => setC("emojiUse", !cfg.emojiUse)} />
+                      <span className="text-[14px] font-semibold text-ink">Agent may use a little emoji</span>
+                    </div>
+                  </div>
+
+                  {/* Save bar */}
+                  <div className="sticky bottom-3 mt-7 flex flex-wrap items-center gap-3 rounded-[10px] border border-line bg-panel px-4 py-3 shadow-[0_2px_10px_rgba(0,0,0,0.05)]">
+                    <span className="text-[13px] text-ink-soft">{dirty ? "You have unsaved changes — the agent still uses the old teaching." : "Everything here is saved. The agent uses exactly this."}</span>
+                    <button onClick={saveTeach} disabled={!dirty || saving} className="ml-auto rounded-[10px] bg-accent px-5 py-2.5 text-[14px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
+                      {saving ? "Saving…" : "Save teaching"}
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {step === "choose" && (
+                <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+                  <h2 className="text-[16px] font-extrabold text-navy-deep">Choose the agent&apos;s jobs</h2>
+                  <p className="mt-0.5 text-[13.5px] text-ink-soft">Each switch saves at once. Turn on only what you want the agent to do.</p>
+                  <ul className="mt-2 divide-y divide-line">
+                    {CAPABILITIES.map((c) => {
+                      const on = Boolean(caps[c.key]);
+                      return (
+                        <li key={c.key} className="flex items-center gap-3 py-3.5">
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[14.5px] font-semibold text-ink">{c.name}</span>
+                            <span className="block text-[13px] leading-relaxed text-ink-soft">{c.blurb}</span>
+                          </span>
+                          <Toggle on={on} label={c.name} busy={capBusy === c.key} onClick={() => onCapability(c.key)} />
+                          <span className="w-8 text-[12.5px] font-semibold text-ink-faint">{on ? "On" : "Off"}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+
+              {step === "test" && (
+                <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+                  <h2 className="text-[16px] font-extrabold text-navy-deep">Test as a customer</h2>
+                  <p className="mt-0.5 text-[13.5px] text-ink-soft">This is your real agent, with your real teaching. Orders placed here are test orders.</p>
+                  <div className="mt-4 h-[480px]">
+                    <SandboxChat page={page} />
+                  </div>
+                </section>
+              )}
+
+              {step === "live" && (
+                <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <h2 className="text-[16px] font-extrabold text-navy-deep">Go live</h2>
+                    <span className="tnum text-[13px] font-semibold text-ink-soft">{readiness.pct}% ready</span>
+                  </div>
+                  <ul className="mt-2 divide-y divide-line">
+                    {readiness.items.map((it) => (
+                      <li key={it.label} className="flex items-center gap-3 py-3 text-[14px]">
+                        <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${it.done ? "bg-accent text-accent-ink" : "border border-line text-ink-faint"}`}>{it.done ? "✓" : "·"}</span>
+                        <span className={it.done ? "font-semibold text-ink" : "text-ink-soft"}>{it.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {page.status === "pending" && (
+                    <p className="mt-3 rounded-[10px] bg-mist px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-soft">
+                      Your Page is still waiting for approval. You can teach and test everything now — the agent goes live as soon as the Page is approved.
+                    </p>
+                  )}
+                  {cfg.agentStatus === "active" ? (
+                    <>
+                      <p className="mt-4 text-[14.5px] font-semibold text-good">Your agent is live on {page.name}.</p>
+                      <button onClick={() => setStatus("paused")} className="mt-3 rounded-[10px] border border-line px-5 py-2.5 text-[14.5px] font-bold text-ink hover:border-ink-faint">Pause agent</button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => setStatus("active")}
+                      disabled={page.status === "pending" || (page.products.length ?? 0) === 0}
+                      className="mt-4 rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50"
+                    >
+                      Turn the agent on
+                    </button>
+                  )}
+                  {page.status !== "pending" && (page.products.length ?? 0) === 0 && cfg.agentStatus !== "active" && (
+                    <p className="mt-2 text-[12.5px] text-ink-faint">Teach at least one product first — the agent cannot sell an empty shop.</p>
+                  )}
+                </section>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
