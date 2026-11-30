@@ -24,7 +24,8 @@ export const Endpoints = {
   serviceToggle: (id: string) => `/pages/${encodeURIComponent(id)}/services/toggle`,
   services: "/services",
   connectPage: "/pages/connect",
-  facebookUrl: (pageId: string) => `/auth/facebook/url?pageId=${encodeURIComponent(pageId)}`,
+  facebookUrl: (pageId: string, next?: string) =>
+    `/auth/facebook/url?pageId=${encodeURIComponent(pageId)}${next ? `&next=${encodeURIComponent(next)}` : ""}`,
   shop: (slug: string) => `/shop/${encodeURIComponent(slug)}`,
   shopOrder: (slug: string) => `/shop/${encodeURIComponent(slug)}/order`,
   shopWholesale: (slug: string) => `/shop/${encodeURIComponent(slug)}/wholesale`,

@@ -350,9 +350,11 @@ export async function connectPage(id: string): Promise<void> {
   await api(Endpoints.connectPage, { method: "POST", body: JSON.stringify({ pageId: id }) });
 }
 
-/** The official Meta OAuth dialog URL for this Page (server-built). */
-export async function fetchFacebookConnectUrl(id: string): Promise<string> {
-  const j = await api<{ url: string }>(Endpoints.facebookUrl(id));
+/** The official Meta OAuth dialog URL for this Page (server-built).
+ *  `next` is where Facebook sends the owner back to afterwards —
+ *  onboarding verifies inline at /apply; setup uses the default. */
+export async function fetchFacebookConnectUrl(id: string, next?: string): Promise<string> {
+  const j = await api<{ url: string }>(Endpoints.facebookUrl(id, next));
   return j.url;
 }
 
