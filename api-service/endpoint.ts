@@ -34,6 +34,8 @@ export const Endpoints = {
   applications: "/applications",
   adminOverview: "/admin/overview",
   adminPages: "/admin/pages",
+  adminUsers: "/admin/users",
+  adminPageDetail: (id: string) => `/admin/pages/${encodeURIComponent(id)}`,
   adminApplications: "/admin/applications",
   adminApplicationDecision: (id: string, decision: "approve" | "reject") =>
     `/admin/applications/${encodeURIComponent(id)}/${decision}`,

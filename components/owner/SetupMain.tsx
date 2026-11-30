@@ -130,10 +130,17 @@ export default function SetupMain() {
         }
       })();
     } else if (fb === "nomatch") {
-      toast.error("That Facebook account does not manage this Page. Log into Facebook as a Page admin and try again.");
+      const n = searchParams.get("pages");
+      toast.error(`That Facebook account manages ${n && n !== "0" ? `${n} Page(s)` : "no Pages"} — but not this one. Log into Facebook as an admin of this Page and try again.`, { duration: 8000 });
       setStep("connect");
     } else if (fb === "off") {
       toast.error("Facebook connect is not switched on yet.");
+      setStep("connect");
+    } else if (fb === "dialog") {
+      toast.error(`Facebook refused the sign-in (code ${searchParams.get("code") || "?"}). Tell Muse this code and he will fix it.`, { duration: 10000 });
+      setStep("connect");
+    } else if (fb === "error") {
+      toast.error(`The connect broke at the "${searchParams.get("step") || "?"}" step. Tell Muse that step name and he will fix it.`, { duration: 10000 });
       setStep("connect");
     } else {
       toast.error("The Facebook connect did not finish. Please try again.");

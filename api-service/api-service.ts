@@ -393,8 +393,28 @@ export async function fetchAdminOverview(): Promise<Record<string, unknown>> {
   return api<Record<string, unknown>>(Endpoints.adminOverview);
 }
 
-export async function fetchAdminPages(): Promise<PPage[]> {
-  const j = await api<{ pages: PPage[] }>(Endpoints.adminPages);
+export interface PAdminPageRow {
+  id: string;
+  name: string;
+  status: string;
+  sample?: boolean;
+  connectState: string;
+  agentStatus: string;
+  ownerId: string;
+  ownerName: string;
+  ownerEmail: string;
+  category: string;
+  pageUrl: string;
+  verified: boolean;
+  verifyCode: string;
+  ordersToday: number;
+  revenueToday: number;
+  messagesAnswered: number;
+  products: number;
+}
+
+export async function fetchAdminPages(): Promise<PAdminPageRow[]> {
+  const j = await api<{ pages: PAdminPageRow[] }>(Endpoints.adminPages);
   return j.pages || [];
 }
 
@@ -421,4 +441,46 @@ export async function decideApplication(id: string, decision: "approve" | "rejec
 
 export async function verifyPageAdmin(id: string): Promise<void> {
   await api(Endpoints.adminVerifyPage(id), { method: "POST" });
+}
+
+export interface PAdminUserPage {
+  id: string;
+  name: string;
+  status: string;
+  connectState: string;
+  fbConnected: boolean;
+  verified: boolean;
+  products: number;
+}
+
+export interface PAdminUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: string;
+  createdAt: string;
+  pages: PAdminUserPage[];
+  orders: number;
+  orderValueBDT: number;
+}
+
+export async function fetchAdminUsers(): Promise<PAdminUser[]> {
+  const j = await api<{ users: PAdminUser[] }>(Endpoints.adminUsers);
+  return j.users || [];
+}
+
+export interface PAdminPageDetail {
+  page: PPage;
+  owner: { id: string; name: string; email: string; phone: string; createdAt: string } | null;
+  stats: Record<string, number | string>;
+  orders: unknown[];
+  liveOrders: POrder[];
+  usage: { events: number; taps: number; geminiCalls: number; orders: number; orderValueBDT: number };
+  activity: { text: string; time: string }[];
+  application: PApplication | null;
+}
+
+export async function fetchAdminPageDetail(id: string): Promise<PAdminPageDetail> {
+  return api<PAdminPageDetail>(Endpoints.adminPageDetail(id));
 }
