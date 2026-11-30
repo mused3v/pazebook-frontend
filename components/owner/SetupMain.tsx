@@ -10,6 +10,7 @@ import {
   fetchPages,
   patchPageConfig,
   saveCourier,
+  setWholesaleCode,
   type PExample,
   type PPage,
   type PPageConfig,
@@ -85,6 +86,8 @@ export default function SetupMain() {
   const [fbBusy, setFbBusy] = useState(false);
   const [courierKeys, setCourierKeys] = useState({ apiKey: "", secretKey: "" });
   const [courierBusy, setCourierBusy] = useState(false);
+  const [wsCode, setWsCode] = useState("");
+  const [wsCodeBusy, setWsCodeBusy] = useState(false);
   const searchParams = useSearchParams();
   const [capBusy, setCapBusy] = useState("");
 
@@ -217,6 +220,21 @@ export default function SetupMain() {
       toast.error("Could not disconnect. Please try again.");
     } finally {
       setCourierBusy(false);
+    }
+  }
+
+  async function onSetWsCode() {
+    if (!page) return;
+    setWsCodeBusy(true);
+    try {
+      await setWholesaleCode(page.id, wsCode.trim());
+      setC("wholesaleEnabled", true);
+      setWsCode("");
+      toast.success("Wholesale code saved — the wholesale view is on");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not save the code.");
+    } finally {
+      setWsCodeBusy(false);
     }
   }
 
@@ -453,6 +471,11 @@ export default function SetupMain() {
                             <div><label className={labelCls}>Sizes (comma separated)</label><input value={p.Size} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Size: e.target.value } : x))); touch(); }} className={inputCls} placeholder="M, L, XL" /></div>
                             <div><label className={labelCls}>Colors (comma separated)</label><input value={p.Color} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Color: e.target.value } : x))); touch(); }} className={inputCls} placeholder="Black, Maroon" /></div>
                           </div>
+                          <div className="grid grid-cols-2 gap-3 sm:col-span-4 sm:grid-cols-3">
+                            <div><label className={labelCls}>Photo link (for your shop page)</label><input value={p.Photo || ""} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Photo: e.target.value } : x))); touch(); }} className={inputCls} placeholder="https://…" /></div>
+                            <div><label className={labelCls}>Wholesale price (BDT, optional)</label><input type="number" min={0} value={p.WholesalePrice || ""} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, WholesalePrice: Number(e.target.value) || undefined } : x))); touch(); }} className={`${inputCls} tnum`} /></div>
+                            <div><label className={labelCls}>Wholesale min. pieces (MOQ)</label><input type="number" min={1} value={p.MOQ || ""} onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, MOQ: Number(e.target.value) || undefined } : x))); touch(); }} className={`${inputCls} tnum`} placeholder="12" /></div>
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -520,6 +543,34 @@ export default function SetupMain() {
                       <span className="text-[14px] font-semibold text-ink">Agent may suggest one more item before checkout</span>
                     </div>
                   </div>
+
+                  {/* Wholesale */}
+                  <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Wholesale catalogue</h3>
+                  <p className="mt-1 max-w-[62ch] text-[13.5px] leading-relaxed text-ink-soft">
+                    Your shop page also has a wholesale view that only opens with a code you give to resellers.
+                    Set each product&apos;s wholesale price and minimum pieces above; set the shared deal terms here.
+                    Your shop link: <span className="font-semibold text-ink">pazebook-frontend.vercel.app/{page.id}/shop</span>
+                  </p>
+                  <div className="mt-3 flex items-center gap-3">
+                    <Toggle on={Boolean(cfg.wholesaleEnabled)} label="Wholesale catalogue" onClick={() => setC("wholesaleEnabled", !cfg.wholesaleEnabled)} />
+                    <span className="text-[14px] font-semibold text-ink">Wholesale view is on</span>
+                  </div>
+                  <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                    <div><label className={labelCls}>Payment method</label><input value={cfg.wholesalePayment || ""} onChange={(e) => setC("wholesalePayment", e.target.value)} className={inputCls} placeholder="bKash / bank transfer" /></div>
+                    <div><label className={labelCls}>Advance payment (%)</label><input type="number" min={0} max={100} value={cfg.wholesaleAdvancePct ?? ""} onChange={(e) => setC("wholesaleAdvancePct", Number(e.target.value) || 0)} className={`${inputCls} tnum`} placeholder="30" /></div>
+                    <div><label className={labelCls}>Wholesale delivery time</label><input value={cfg.wholesaleDeliveryTime || ""} onChange={(e) => setC("wholesaleDeliveryTime", e.target.value)} className={inputCls} placeholder="3–5 days" /></div>
+                    <div><label className={labelCls}>Deal condition / terms</label><input value={cfg.wholesaleTerms || ""} onChange={(e) => setC("wholesaleTerms", e.target.value)} className={inputCls} placeholder="No return on wholesale orders" /></div>
+                  </div>
+                  <div className="mt-3 flex max-w-[560px] flex-wrap items-end gap-2">
+                    <div className="grow">
+                      <label className={labelCls} htmlFor="ws-code">Wholesale code (set or change)</label>
+                      <input id="ws-code" value={wsCode} onChange={(e) => setWsCode(e.target.value)} className={inputCls} placeholder="e.g. TAAG-W" autoComplete="off" />
+                    </div>
+                    <button onClick={onSetWsCode} disabled={wsCodeBusy || wsCode.trim().length < 4} className="rounded-[10px] border border-line px-4 py-2.5 text-[13.5px] font-bold text-ink hover:border-ink-faint disabled:opacity-50">
+                      {wsCodeBusy ? "Saving…" : "Save code"}
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-[12.5px] text-ink-faint">The code is stored locked (hashed) — we never show it back. Share it only with your resellers.</p>
 
                   {/* Taught answers */}
                   <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Answers you teach</h3>

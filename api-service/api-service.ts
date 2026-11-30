@@ -14,6 +14,10 @@ export interface PProduct {
   Size: string;
   Color: string;
   Stock: number;
+  Photo?: string;
+  WholesalePrice?: number;
+  MOQ?: number;
+  WholesaleNote?: string;
 }
 
 export interface PPageConfig {
@@ -48,6 +52,11 @@ export interface PPageConfig {
   followUpMax?: number;
   fallbackMode?: "knowledge-only" | "best-effort";
   reportTime?: string;
+  wholesaleEnabled?: boolean;
+  wholesalePayment?: string;
+  wholesaleAdvancePct?: number;
+  wholesaleDeliveryTime?: string;
+  wholesaleTerms?: string;
 }
 
 export interface PExample {
@@ -125,7 +134,7 @@ export interface PActivityItem {
   orderId?: string;
 }
 
-export const ORDER_STATUSES = ["Confirmed", "Shipped", "Delivered", "Cancelled", "Returned"];
+export const ORDER_STATUSES = ["Unconfirmed", "Confirmed", "Shipped", "Delivered", "Cancelled", "Returned"];
 
 export interface PService {
   id: string;
@@ -243,6 +252,57 @@ export async function bookCourier(id: string, orderId: string): Promise<POrder> 
 export async function trackOrder(id: string, orderId: string): Promise<POrder> {
   const j = await api<{ order: POrder }>(Endpoints.track(id, orderId));
   return j.order;
+}
+
+/* ---------------- Public shop ---------------- */
+
+export interface PShopInfo {
+  slug: string;
+  name: string;
+  description: string;
+  pageUrl: string;
+  deliveryInside: number;
+  deliveryOutside: number;
+  deliveryEtaInside: string;
+  deliveryEtaOutside: string;
+  freeDeliveryAbove: number;
+  wholesaleEnabled: boolean;
+}
+
+export interface PWholesaleTerms {
+  payment: string;
+  advancePct: number;
+  deliveryTime: string;
+  terms: string;
+}
+
+export async function fetchShop(slug: string): Promise<{ shop: PShopInfo; products: PProduct[] }> {
+  return api(Endpoints.shop(slug));
+}
+
+export async function unlockWholesale(
+  slug: string,
+  code: string,
+): Promise<{ terms: PWholesaleTerms; products: PProduct[] }> {
+  return api(Endpoints.shopWholesale(slug), { method: "POST", body: JSON.stringify({ code }) });
+}
+
+export async function placeShopOrder(
+  slug: string,
+  body: {
+    name: string; phone: string; address: string; productId: string; qty: number;
+    size?: string; color?: string; area: "inside" | "outside"; wholesale?: boolean; code?: string;
+  },
+): Promise<{ orderId: string; total: number; status: string }> {
+  const j = await api<{ order: { orderId: string; total: number; status: string } }>(Endpoints.shopOrder(slug), {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  return j.order;
+}
+
+export async function setWholesaleCode(id: string, code: string): Promise<void> {
+  await api(Endpoints.wholesaleCode(id), { method: "POST", body: JSON.stringify({ code }) });
 }
 
 export async function fetchActivity(id: string): Promise<PActivityItem[]> {

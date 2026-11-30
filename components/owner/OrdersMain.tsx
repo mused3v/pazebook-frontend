@@ -29,6 +29,10 @@ function fmtDate(iso: string): string {
 
 const SOURCE_LABEL: Record<string, string> = { agent: "Agent", manual: "Direct sale", shop: "Shop" };
 const NEXT_ACTIONS: Record<string, { label: string; to: string }[]> = {
+  Unconfirmed: [
+    { label: "Confirm order", to: "Confirmed" },
+    { label: "Cancel", to: "Cancelled" },
+  ],
   Confirmed: [
     { label: "Mark shipped", to: "Shipped" },
     { label: "Cancel", to: "Cancelled" },
