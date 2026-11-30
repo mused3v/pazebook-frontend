@@ -32,6 +32,8 @@ export const Endpoints = {
   usage: (id: string) => `/pages/${encodeURIComponent(id)}/usage`,
   sandboxChat: "/sandbox/chat",
   applications: "/applications",
+  forgotPassword: "/auth/forgot-password",
+  resetPassword: "/auth/reset-password",
   adminOverview: "/admin/overview",
   adminPages: "/admin/pages",
   adminUsers: "/admin/users",

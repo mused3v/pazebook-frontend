@@ -63,6 +63,9 @@ export default function LoginMain() {
           <button type="submit" disabled={busy} className="w-full rounded-[10px] bg-accent px-5 py-2.5 text-[15px] font-bold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-50">
             {busy ? "Signing in…" : "Sign in"}
           </button>
+          <p className="text-right">
+            <Link href="/forgot-password" className="text-[13px] font-semibold text-ink-soft underline decoration-line underline-offset-4 hover:text-ink">Forgot your password?</Link>
+          </p>
         </form>
         <p className="mt-5 border-t border-line pt-4 text-[13.5px] text-ink-soft">
           New to Pazebook?{" "}

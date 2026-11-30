@@ -53,6 +53,9 @@ export default function AdminLoginMain() {
         <button disabled={busy} className="rounded-[10px] bg-accent px-5 py-3 text-[15px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
           {busy ? "Signing in…" : "Sign in to admin"}
         </button>
+        <p className="text-right">
+          <a href="/forgot-password" className="text-[13px] font-semibold text-ink-soft underline decoration-line underline-offset-4 hover:text-ink">Forgot your password?</a>
+        </p>
       </form>
     </div>
   );
