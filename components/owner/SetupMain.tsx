@@ -285,7 +285,7 @@ export default function SetupMain() {
 
   const caps = cfg?.agentCapabilities || {};
   const stepDone: Record<StepId, boolean> = {
-    connect: page?.connectState !== "not-connected",
+    connect: Boolean(page?.fbConnected),
     teach: (page?.products.length ?? 0) > 0,
     choose: Boolean(caps.orders || caps.cod || caps.delivery || caps.posts || caps.report),
     test: false,
@@ -293,7 +293,7 @@ export default function SetupMain() {
   };
   const readiness = useMemo(() => {
     const items = [
-      { label: "Page connected", done: page?.connectState !== "not-connected" },
+      { label: "Page connected through Facebook", done: Boolean(page?.fbConnected) },
       { label: "At least one product taught", done: (page?.products.length ?? 0) > 0 },
       { label: "Ownership verified", done: page?.verified !== false },
       { label: "Page approved", done: page?.status === "active" },
@@ -355,7 +355,7 @@ export default function SetupMain() {
                   <h2 className="text-[16px] font-extrabold text-navy-deep">Connect {page.name}</h2>
                   <dl className="mt-2 divide-y divide-line text-[14px]">
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Facebook Page</dt><dd className="font-semibold text-ink">{page.pageUrl || page.name}</dd></div>
-                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Connection</dt><dd className="font-semibold text-ink">{page.connectState !== "not-connected" ? "Connected" : "Not connected yet"}</dd></div>
+                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Connection</dt><dd className="font-semibold text-ink">{page.fbConnected ? "Connected through Facebook" : page.connectState !== "not-connected" ? "Marked connected by hand — not through Facebook yet" : "Not connected yet"}</dd></div>
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Approval</dt><dd className="font-semibold capitalize text-ink">{page.status || "active"}</dd></div>
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Ownership</dt><dd className="font-semibold text-ink">{page.verified === false ? `Not proven yet — your code is ${page.verifyCode || ""}` : "Proven"}</dd></div>
                   </dl>
@@ -364,8 +364,14 @@ export default function SetupMain() {
                       Paste your code <strong className="tnum text-ink">{page.verifyCode}</strong> into your Page&apos;s About section on Facebook, then tell us — we check it and mark the Page yours.
                     </p>
                   )}
-                  {page.connectState === "not-connected" ? (
+                  {!page.fbConnected ? (
                     <>
+                      {page.connectState !== "not-connected" && (
+                        <p className="mt-3 rounded-[10px] border border-warn px-3.5 py-2.5 text-[13px] font-semibold text-ink">
+                          This Page is only marked connected by hand — Facebook is not connected yet, so the agent
+                          cannot really receive or send messages. Connect through Facebook to make it real.
+                        </p>
+                      )}
                       <button onClick={onFacebook} disabled={fbBusy} className="mt-4 rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
                         {fbBusy ? "Opening Facebook…" : "Connect with Facebook"}
                       </button>
@@ -373,12 +379,14 @@ export default function SetupMain() {
                         You approve on Facebook&apos;s own page — we never see your password. Approving also
                         proves the Page is yours, so the verification code step is skipped.
                       </p>
-                      <button onClick={onConnect} disabled={connectBusy} className="mt-3 text-[13px] font-semibold text-ink-soft underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-50">
-                        {connectBusy ? "Working…" : "Or mark as connected manually"}
-                      </button>
+                      {page.connectState === "not-connected" && (
+                        <button onClick={onConnect} disabled={connectBusy} className="mt-3 text-[13px] font-semibold text-ink-soft underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-50">
+                          {connectBusy ? "Working…" : "Or mark as connected manually"}
+                        </button>
+                      )}
                     </>
                   ) : (
-                    <p className="mt-3 text-[14px] font-semibold text-good">Connected. Your agent can work on this Page.</p>
+                    <p className="mt-3 text-[14px] font-semibold text-good">Connected through Facebook. Your agent can work on this Page.</p>
                   )}
 
                   {/* Courier — the Page's own Steadfast account */}

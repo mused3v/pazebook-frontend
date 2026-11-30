@@ -83,6 +83,7 @@ export interface PPage {
   products: PProduct[];
   services: Record<string, boolean>;
   courierConnected?: boolean;
+  fbConnected?: boolean;
 }
 
 export interface PUsage {
