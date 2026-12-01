@@ -298,6 +298,8 @@ export default function LandingMain() {
           <span>© 2026 Pazebook</span>
           <span className="flex gap-4">
             <Link href="/pricing" className="hover:text-ink">Pricing</Link>
+            <Link href="/privacy" className="hover:text-ink">Privacy</Link>
+            <Link href="/terms" className="hover:text-ink">Terms</Link>
             <Link href="/apply" className="hover:text-ink">Start your Page Agent</Link>
           </span>
         </Wrap>
