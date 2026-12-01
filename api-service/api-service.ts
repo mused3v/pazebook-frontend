@@ -57,6 +57,13 @@ export interface PPageConfig {
   wholesaleAdvancePct?: number;
   wholesaleDeliveryTime?: string;
   wholesaleTerms?: string;
+  /* Config v3 — industry-standard setup variables (2026-12-01) */
+  replyMode?: "always" | "after-hours" | "first-reply";
+  holidays?: string[];
+  guardrailTopics?: string[];
+  businessAddress?: string;
+  businessPhone?: string;
+  website?: string;
 }
 
 export interface PExample {
@@ -193,6 +200,15 @@ export async function patchPageConfig(id: string, patch: Record<string, unknown>
     body: JSON.stringify(patch),
   });
   return j.page;
+}
+
+/** Paste-a-price-list: the backend reads the owner's pasted text into
+ *  DRAFT products (nothing saved until the owner reviews + Save). */
+export async function parseProductsText(id: string, text: string): Promise<{ drafts: PProduct[]; skipped: string[] }> {
+  return api<{ drafts: PProduct[]; skipped: string[] }>(`/pages/${id}/products/parse`, {
+    method: "POST",
+    body: JSON.stringify({ text }),
+  });
 }
 
 export async function fetchUsage(id: string): Promise<PUsage | null> {

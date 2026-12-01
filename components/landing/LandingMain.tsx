@@ -32,6 +32,14 @@ const SERVICES = [
   { title: "Daily report", blurb: "One calm summary at the time you choose: orders, sales, questions it could not answer — the things worth your attention, nothing else.", tag: "Core" },
 ];
 
+const CHANNELS = [
+  { title: "Messenger", blurb: "Your Page's inbox and comments — the agent sells, answers and takes confirmed COD orders there today.", tag: "Live" },
+  { title: "Instagram", blurb: "DMs and comment-to-DM orders, connected through your linked Facebook Page — same agent, same catalogue.", tag: "On the roadmap" },
+  { title: "WhatsApp", blurb: "Full catalogue orders inside the chat, with the same confirmation and courier flow as Messenger.", tag: "On the roadmap" },
+  { title: "YouTube", blurb: "Comment replies: the agent drafts a real answer to every \u201cprice?\u201d comment on your videos — you approve with one tap, and buyers land on your Page or shop to order.", tag: "On the roadmap" },
+  { title: "Your web shop", blurb: "Every Page gets a public shop link. Guests order cash-on-delivery, and each order arrives in your pipeline waiting for your confirmation.", tag: "Live" },
+];
+
 const STEPS = [
   { n: "1", title: "Connect your Page", blurb: "The official Facebook connect — you log in on Facebook and tap Allow. We never ask for your password." },
   { n: "2", title: "Teach it your shop", blurb: "Small lessons: your products, delivery charges, offers, and the answers you give every day — each with a live preview of what customers will see." },
@@ -80,6 +88,19 @@ export default function LandingMain() {
         <div className="mt-2 divide-y divide-line pb-2">
           {SERVICES.map((s) => (
             <Row key={s.title} {...s} />
+          ))}
+        </div>
+      </section>
+
+      {/* Channels — one panel, hairline rows */}
+      <section id="channels" className="mt-6 rounded-2xl border border-line bg-panel">
+        <div className="px-5 pt-6 sm:px-6">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Channels</div>
+          <h2 className="mt-1 text-[21px] font-extrabold tracking-tight text-navy-deep">One agent, everywhere your customers already are</h2>
+        </div>
+        <div className="mt-2 divide-y divide-line pb-2">
+          {CHANNELS.map((c) => (
+            <Row key={c.title} {...c} />
           ))}
         </div>
       </section>

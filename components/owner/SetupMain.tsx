@@ -9,6 +9,7 @@ import {
   fetchFacebookConnectUrl,
   fetchPages,
   patchPageConfig,
+  parseProductsText,
   saveCourier,
   setWholesaleCode,
   type PExample,
@@ -92,6 +93,28 @@ export default function SetupMain() {
   const [capBusy, setCapBusy] = useState("");
 
   const [np, setNp] = useState({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "" });
+  const [pasteText, setPasteText] = useState("");
+  const [pasteBusy, setPasteBusy] = useState(false);
+
+  async function onParsePaste() {
+    if (!page || !pasteText.trim()) return;
+    setPasteBusy(true);
+    try {
+      const { drafts, skipped } = await parseProductsText(page.id, pasteText);
+      if (drafts.length) {
+        setProducts((ps) => [...ps, ...drafts]);
+        touch();
+        toast.success(`${drafts.length} product${drafts.length > 1 ? "s" : ""} read — check them below, then Save teaching`);
+      }
+      if (skipped.length) toast(`Could not read ${skipped.length} line${skipped.length > 1 ? "s" : ""} — add those by hand below`, { icon: "✎" });
+      if (!drafts.length && !skipped.length) toast.error("Nothing to read — one product per line, with its price.");
+      if (drafts.length) setPasteText("");
+    } catch {
+      toast.error("Could not read that. Please try again.");
+    } finally {
+      setPasteBusy(false);
+    }
+  }
   const [ne, setNe] = useState<PExample>({ Question: "", Answer: "", Topic: "General" });
 
   useEffect(() => {
@@ -462,6 +485,16 @@ export default function SetupMain() {
 
                   {/* Products */}
                   <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">What you sell</h3>
+                  <div className="mt-3 rounded-[10px] bg-mist px-4 py-3.5">
+                    <label className={labelCls} htmlFor="paste-products">Add many at once — paste your price list</label>
+                    <textarea id="paste-products" rows={3} value={pasteText} onChange={(e) => setPasteText(e.target.value)} className={inputCls} placeholder={"One product per line, with its price:\nCotton Kurti — ৳1,250, stock 20\nHijab Georgette 450 taka"} />
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button type="button" onClick={onParsePaste} disabled={pasteBusy || !pasteText.trim()} className="rounded-[10px] bg-accent px-4 py-2 text-[13.5px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
+                        {pasteBusy ? "Reading…" : "Read products"}
+                      </button>
+                      <span className="text-[12.5px] text-ink-faint">We read name, price, old price, stock, sizes and colours. Anything unclear is left for you to add by hand — never guessed.</span>
+                    </div>
+                  </div>
                   {products.length === 0 ? (
                     <p className="mt-2 text-[14px] text-ink-soft">No products yet. Add your first product below — the agent can only sell what it knows.</p>
                   ) : (
@@ -517,6 +550,15 @@ export default function SetupMain() {
                     {!newProductReady && <p className="mt-2 text-[12.5px] text-ink-faint">Write the product name and its price — then Add wakes up.</p>}
                   </div>
 
+                  {/* Shop profile */}
+                  <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Shop profile</h3>
+                  <p className="mt-1 text-[13.5px] text-ink-soft">When a customer asks where your shop is or how to reach you, the agent answers with exactly this — it never invents an address or a number.</p>
+                  <div className="mt-2 grid gap-4 sm:grid-cols-2">
+                    <div className="sm:col-span-2"><label className={labelCls}>Shop address</label><input value={cfg.businessAddress || ""} onChange={(e) => setC("businessAddress", e.target.value)} className={inputCls} placeholder="e.g. House 12, Road 5, Dhanmondi, Dhaka" /></div>
+                    <div><label className={labelCls}>Shop phone</label><input value={cfg.businessPhone || ""} onChange={(e) => setC("businessPhone", e.target.value)} className={`${inputCls} tnum`} placeholder="01XXXXXXXXX" /></div>
+                    <div><label className={labelCls}>Website (optional)</label><input value={cfg.website || ""} onChange={(e) => setC("website", e.target.value)} className={inputCls} placeholder="https://…" /></div>
+                  </div>
+
                   {/* Delivery & payment */}
                   <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Delivery &amp; payment</h3>
                   <div className="mt-2 grid gap-4 sm:grid-cols-2">
@@ -552,6 +594,11 @@ export default function SetupMain() {
                     <div>
                       <label className={labelCls}>Return policy — said in your words</label>
                       <textarea rows={2} value={cfg.returnPolicy || ""} onChange={(e) => setC("returnPolicy", e.target.value)} className={inputCls} placeholder="e.g. Damaged product hole 7 diner moddhe change kore deya hobe" />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Topics the agent must never discuss (comma separated)</label>
+                      <input value={(cfg.guardrailTopics || []).join(", ")} onChange={(e) => setC("guardrailTopics", e.target.value.split(",").map((w) => w.trim()).filter(Boolean))} className={inputCls} placeholder="e.g. politics, competitor names" />
+                      <p className="mt-1 text-[12.5px] text-ink-faint">If a customer brings one of these up, the agent does not argue — it hands the chat to you at once.</p>
                     </div>
                     <div className="flex items-center gap-3">
                       <Toggle on={Boolean(cfg.upsell)} label="Suggest one more item" onClick={() => setC("upsell", !cfg.upsell)} />
@@ -655,6 +702,16 @@ export default function SetupMain() {
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[14px] font-semibold text-ink">After hours</span>
                       <span className="ml-auto"><Seg value={cfg.afterHoursMode || "agent"} options={[{ v: "agent", label: "Agent keeps working" }, { v: "collect", label: "Take the message" }, { v: "notice", label: "Send closed notice" }]} onChange={(v) => setC("afterHoursMode", v)} /></span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink">When the agent replies</span>
+                      <span className="ml-auto"><Seg value={cfg.replyMode || "always"} options={[{ v: "always", label: "Always" }, { v: "after-hours", label: "After-hours only" }, { v: "first-reply", label: "First reply only" }]} onChange={(v) => setC("replyMode", v)} /></span>
+                    </div>
+                    <p className="-mt-1 text-[12.5px] leading-relaxed text-ink-faint">After-hours only: while your shop is open, your team answers and the agent stays silent. First reply only: the agent greets each customer once, then your team continues. A customer in the middle of an order is never cut off.</p>
+                    <div>
+                      <label className={labelCls}>Closed days — holidays (dates, comma separated)</label>
+                      <input value={(cfg.holidays || []).join(", ")} onChange={(e) => setC("holidays", e.target.value.split(",").map((w) => w.trim()).filter(Boolean))} className={`${inputCls} tnum`} placeholder="2026-12-25, 2027-03-26" />
+                      <p className="mt-1 text-[12.5px] text-ink-faint">On these dates the shop counts as closed all day, whatever the hours say. Use year-month-day.</p>
                     </div>
                     <div className="flex items-center gap-3">
                       <Toggle on={Boolean(cfg.emojiUse)} label="Use emoji" onClick={() => setC("emojiUse", !cfg.emojiUse)} />
