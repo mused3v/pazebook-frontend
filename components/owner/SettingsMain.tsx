@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { changePassword, fetchPages, fetchUsage, type PPage, type PUsage } from "@/api-service/api-service";
-import { ApiError, getSessionUser, getToken, type SessionUser } from "@/api-service/interceptor";
+import { ApiError, clearSession, getSessionUser, getToken, type SessionUser } from "@/api-service/interceptor";
 import OwnerNav from "./OwnerNav";
 
 function UsageRow({ page }: { page: PPage }) {
@@ -57,10 +57,10 @@ export default function SettingsMain() {
   }
 
   const inputCls =
-    "w-full rounded-[10px] border border-line bg-panel px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-accent";
+    "w-full rounded-[10px] border border-line bg-panel px-3.5 py-2.5 text-[16px] text-ink sm:text-[15px] outline-none transition-colors placeholder:text-ink-faint focus:border-accent";
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-4 pb-16 sm:px-5">
+    <div className="mx-auto w-full max-w-[1240px] px-4 pb-28 sm:px-5 sm:pb-16">
       <div className="mt-6">
         <OwnerNav />
       </div>
@@ -106,6 +106,20 @@ export default function SettingsMain() {
             </button>
           </div>
         </form>
+      </section>
+
+      {/* Log out — mobile only (on desktop it sits in the top bar) */}
+      <section className="mt-6 rounded-2xl border border-line bg-panel px-5 py-4 sm:hidden">
+        <button
+          type="button"
+          onClick={() => {
+            clearSession();
+            router.replace("/");
+          }}
+          className="w-full py-1 text-left text-[15px] font-bold text-bad"
+        >
+          Log out
+        </button>
       </section>
 
       {/* Your data — usage per Page */}

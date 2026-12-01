@@ -91,7 +91,7 @@ export default function ApplyMain() {
   }
 
   const inputCls = (k: keyof FormState) =>
-    `w-full rounded-[10px] border bg-panel px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-faint ${
+    `w-full rounded-[10px] border bg-panel px-3.5 py-2.5 text-[16px] text-ink sm:text-[15px] outline-none transition-colors placeholder:text-ink-faint ${
       errors[k] ? "border-bad" : "border-line focus:border-accent"
     }`;
   const labelCls = "mb-1.5 block text-[12.5px] font-semibold text-ink-soft";

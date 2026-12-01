@@ -49,7 +49,7 @@ const TRICK_TEMPLATES: PExample[] = [
   { Question: "Customer asks for a huge discount, far beyond the limit", Answer: "Eto discount deya possible na. Sorbochcho [maxDiscount]% porjonto ami chhar dite pari — ete apnar total hobe [total].", Topic: "Tricky customers" },
 ];
 
-const inputCls = "w-full rounded-[10px] border border-line bg-panel px-3.5 py-2.5 text-[14.5px] text-ink outline-none placeholder:text-ink-faint focus:border-accent";
+const inputCls = "w-full rounded-[10px] border border-line bg-panel px-3.5 py-2.5 text-[16px] text-ink sm:text-[14.5px] outline-none placeholder:text-ink-faint focus:border-accent";
 const labelCls = "mb-1.5 block text-[12.5px] font-semibold text-ink-soft";
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
@@ -335,9 +335,9 @@ export default function SetupMain() {
   const newProductReady = np.Name.trim() !== "" && Number(np.Price) > 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 pb-16">
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-28 sm:pb-16">
       <div className="pt-7">
-        <h1 className="text-[26px] font-extrabold tracking-tight text-navy-deep">Page setup</h1>
+        <h1 className="text-[22px] font-extrabold tracking-tight text-navy-deep sm:text-[26px]">Page setup</h1>
         <p className="mt-0.5 text-[14px] text-ink-soft">Connect your Page, teach the agent your shop, choose its jobs, test it, then go live.</p>
       </div>
       <OwnerNav />
@@ -345,7 +345,7 @@ export default function SetupMain() {
       {loading ? (
         <p className="mt-10 text-[14px] text-ink-soft">Loading your pages…</p>
       ) : !page || !cfg ? (
-        <section className="mt-6 rounded-2xl border border-line bg-panel px-6 py-8">
+        <section className="mt-6 rounded-2xl border border-line bg-panel px-4 py-6 sm:px-6 sm:py-8">
           <h2 className="text-[18px] font-extrabold text-navy-deep">No Page yet</h2>
           <p className="mt-1.5 text-[14px] text-ink-soft">Apply for a Page Agent first — setup opens once your Page exists.</p>
           <Link href="/apply" className="mt-4 inline-block rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90">Start your Page Agent</Link>
@@ -364,12 +364,12 @@ export default function SetupMain() {
 
           <div className="mt-5 grid gap-5 lg:grid-cols-[220px_1fr]">
             {/* Step rail */}
-            <nav className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible" aria-label="Setup steps">
+            <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0" aria-label="Setup steps">
               {STEPS.map((s, i) => (
                 <button
                   key={s.id}
                   onClick={() => setStep(s.id)}
-                  className={`flex shrink-0 items-center gap-2.5 rounded-full px-3.5 py-2 text-left text-[14px] font-semibold transition-colors lg:rounded-[10px] ${step === s.id ? "bg-mist text-ink" : "text-ink-soft hover:text-ink"}`}
+                  className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-left text-[13.5px] font-semibold transition-colors lg:rounded-[10px] lg:px-3.5 lg:py-2 lg:text-[14px] ${step === s.id ? "bg-mist text-ink" : "text-ink-soft hover:text-ink"}`}
                 >
                   <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${stepDone[s.id] ? "bg-accent text-accent-ink" : "border border-line text-ink-faint"}`}>
                     {stepDone[s.id] ? "✓" : i + 1}
@@ -381,7 +381,7 @@ export default function SetupMain() {
 
             <div className="min-w-0">
               {step === "connect" && (
-                <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+                <section className="rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
                   <h2 className="text-[16px] font-extrabold text-navy-deep">Connect {page.name}</h2>
                   <dl className="mt-2 divide-y divide-line text-[14px]">
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Facebook Page</dt><dd className="font-semibold text-ink">{page.pageUrl || page.name}</dd></div>
@@ -457,7 +457,7 @@ export default function SetupMain() {
               )}
 
               {step === "teach" && (
-                <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+                <section className="rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
                   <div className="flex flex-wrap items-baseline gap-3">
                     <h2 className="text-[16px] font-extrabold text-navy-deep">Teach {page.name}</h2>
                     <span className="text-[13px] text-ink-soft">
@@ -720,7 +720,7 @@ export default function SetupMain() {
                   </div>
 
                   {/* Save bar */}
-                  <div className="sticky bottom-3 mt-7 flex flex-wrap items-center gap-3 rounded-[10px] border border-line bg-panel px-4 py-3 shadow-[0_2px_10px_rgba(0,0,0,0.05)]">
+                  <div className="sticky bottom-[84px] mt-7 sm:bottom-3 flex flex-wrap items-center gap-3 rounded-[10px] border border-line bg-panel px-4 py-3 shadow-[0_2px_10px_rgba(0,0,0,0.05)]">
                     <span className="text-[13px] text-ink-soft">{dirty ? "You have unsaved changes — the agent still uses the old teaching." : "Everything here is saved. The agent uses exactly this."}</span>
                     <button onClick={saveTeach} disabled={!dirty || saving} className="ml-auto rounded-[10px] bg-accent px-5 py-2.5 text-[14px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
                       {saving ? "Saving…" : "Save teaching"}
@@ -730,7 +730,7 @@ export default function SetupMain() {
               )}
 
               {step === "choose" && (
-                <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+                <section className="rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
                   <h2 className="text-[16px] font-extrabold text-navy-deep">Choose the agent&apos;s jobs</h2>
                   <p className="mt-0.5 text-[13.5px] text-ink-soft">Each switch saves at once. Turn on only what you want the agent to do.</p>
                   <ul className="mt-2 divide-y divide-line">
@@ -752,7 +752,7 @@ export default function SetupMain() {
               )}
 
               {step === "test" && (
-                <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+                <section className="rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
                   <h2 className="text-[16px] font-extrabold text-navy-deep">Test as a customer</h2>
                   <p className="mt-0.5 text-[13.5px] text-ink-soft">This is your real agent, with your real teaching. Orders placed here are test orders.</p>
                   <div className="mt-4 h-[480px]">
@@ -762,7 +762,7 @@ export default function SetupMain() {
               )}
 
               {step === "live" && (
-                <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+                <section className="rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
                   <div className="flex flex-wrap items-baseline gap-3">
                     <h2 className="text-[16px] font-extrabold text-navy-deep">Go live</h2>
                     <span className="tnum text-[13px] font-semibold text-ink-soft">{readiness.pct}% ready</span>

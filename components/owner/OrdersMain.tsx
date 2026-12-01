@@ -18,7 +18,7 @@ import { ApiError, clearSession } from "@/api-service/interceptor";
 import OwnerNav from "./OwnerNav";
 
 const bdt = (n: number) => `BDT ${Math.round(n || 0).toLocaleString("en-US")}`;
-const inputCls = "w-full rounded-[10px] border border-line bg-panel px-3.5 py-2.5 text-[14.5px] text-ink outline-none placeholder:text-ink-faint focus:border-accent";
+const inputCls = "w-full rounded-[10px] border border-line bg-panel px-3.5 py-2.5 text-[16px] text-ink sm:text-[14.5px] outline-none placeholder:text-ink-faint focus:border-accent";
 const labelCls = "mb-1.5 block text-[12.5px] font-semibold text-ink-soft";
 
 function fmtDate(iso: string): string {
@@ -205,9 +205,9 @@ export default function OrdersMain() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 pb-16">
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-28 sm:pb-16">
       <div className="pt-7">
-        <h1 className="text-[26px] font-extrabold tracking-tight text-navy-deep">Orders</h1>
+        <h1 className="text-[22px] font-extrabold tracking-tight text-navy-deep sm:text-[26px]">Orders</h1>
         <p className="mt-0.5 text-[14px] text-ink-soft">Every sale — from the agent, from your shop link, and the ones you add yourself.</p>
       </div>
       <OwnerNav />
@@ -215,7 +215,7 @@ export default function OrdersMain() {
       {loading ? (
         <p className="mt-10 text-[14px] text-ink-soft">Loading…</p>
       ) : !page ? (
-        <section className="mt-6 rounded-2xl border border-line bg-panel px-6 py-8">
+        <section className="mt-6 rounded-2xl border border-line bg-panel px-4 py-6 sm:px-6 sm:py-8">
           <h2 className="text-[18px] font-extrabold text-navy-deep">No Page yet</h2>
           <p className="mt-1.5 text-[14px] text-ink-soft">Apply for a Page Agent first — orders appear here once your Page exists.</p>
           <Link href="/apply" className="mt-4 inline-block rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90">Start your Page Agent</Link>
@@ -238,7 +238,7 @@ export default function OrdersMain() {
           </div>
 
           {showSale && (
-            <form onSubmit={submitSale} className="mt-4 rounded-2xl border border-line bg-panel px-6 py-5" noValidate>
+            <form onSubmit={submitSale} className="mt-4 rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5" noValidate>
               <h2 className="text-[16px] font-extrabold text-navy-deep">Add a direct sale</h2>
               <p className="mt-0.5 text-[13.5px] text-ink-soft">Sold it yourself — in person, by phone, or in chat? Record it here. It joins the same order list and gets the next invoice number.</p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">

@@ -70,6 +70,24 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Scrollable rows (tab bars, step rails) hide their scrollbar — the row
+   still swipes, it just never shows the grey bar (mobile polish). */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Nothing may stretch the page sideways on a phone. `clip` (not
+   `hidden`) so no new scroll container is created — hidden broke
+   vertical scrolling on iPhone Safari in the old build. */
+html,
+body {
+  overflow-x: clip;
+}
+
 /* Printing an invoice prints only the invoice sheet. */
 @media print {
   body * {

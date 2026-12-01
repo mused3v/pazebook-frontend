@@ -37,7 +37,7 @@ export default function LoginMain() {
   }
 
   const inputCls =
-    "w-full rounded-[10px] border border-line bg-panel px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-accent";
+    "w-full rounded-[10px] border border-line bg-panel px-3.5 py-2.5 text-[16px] text-ink sm:text-[15px] outline-none transition-colors placeholder:text-ink-faint focus:border-accent";
 
   return (
     <div className="mx-auto w-full max-w-[440px] px-4 pb-16">

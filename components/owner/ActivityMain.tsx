@@ -77,9 +77,9 @@ export default function ActivityMain() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 pb-16">
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-28 sm:pb-16">
       <div className="pt-7">
-        <h1 className="text-[26px] font-extrabold tracking-tight text-navy-deep">Activity</h1>
+        <h1 className="text-[22px] font-extrabold tracking-tight text-navy-deep sm:text-[26px]">Activity</h1>
         <p className="mt-0.5 text-[14px] text-ink-soft">Everything that happened on your Page — orders, the agent&apos;s work, and your own actions.</p>
       </div>
       <OwnerNav />
@@ -87,7 +87,7 @@ export default function ActivityMain() {
       {loading ? (
         <p className="mt-10 text-[14px] text-ink-soft">Loading…</p>
       ) : !page ? (
-        <section className="mt-6 rounded-2xl border border-line bg-panel px-6 py-8">
+        <section className="mt-6 rounded-2xl border border-line bg-panel px-4 py-6 sm:px-6 sm:py-8">
           <h2 className="text-[18px] font-extrabold text-navy-deep">No Page yet</h2>
           <p className="mt-1.5 text-[14px] text-ink-soft">Apply for a Page Agent first — activity appears here once your Page exists.</p>
           <Link href="/apply" className="mt-4 inline-block rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90">Start your Page Agent</Link>

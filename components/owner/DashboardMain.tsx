@@ -158,9 +158,9 @@ export default function DashboardMain() {
   const productName = (id: string) => page?.products.find((p) => p.ID === id)?.Name || id;
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 pb-16">
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-28 sm:pb-16">
       <div className="pt-7">
-        <h1 className="text-[26px] font-extrabold tracking-tight text-navy-deep">
+        <h1 className="text-[22px] font-extrabold tracking-tight text-navy-deep sm:text-[26px]">
           {greeting}{user?.name ? `, ${user.name.split(" ")[0]}` : ""}
         </h1>
         <p className="mt-0.5 text-[14px] text-ink-soft">Here is what your Page Agent did, and what needs you.</p>
@@ -171,7 +171,7 @@ export default function DashboardMain() {
       {loading ? (
         <p className="mt-10 text-[14px] text-ink-soft">Loading your pages…</p>
       ) : !page ? (
-        <section className="mt-6 rounded-2xl border border-line bg-panel px-6 py-8">
+        <section className="mt-6 rounded-2xl border border-line bg-panel px-4 py-6 sm:px-6 sm:py-8">
           <h2 className="text-[18px] font-extrabold text-navy-deep">No Page yet</h2>
           <p className="mt-1.5 max-w-[52ch] text-[14px] leading-relaxed text-ink-soft">
             Your account has no Facebook Page attached. Apply for a Page Agent and your
@@ -201,24 +201,26 @@ export default function DashboardMain() {
 
           {/* Status + numbers */}
           <section className="mt-5 rounded-2xl border border-line bg-panel">
-            <div className="flex flex-wrap items-center gap-3 px-6 pt-5">
-              <span className={`h-2.5 w-2.5 rounded-full ${statusDot}`} aria-hidden />
-              <h2 className="text-[17px] font-extrabold text-navy-deep">{page.name}</h2>
-              <span className="text-[13.5px] text-ink-soft">{statusLine}</span>
-              <span className="ml-auto flex items-center gap-3">
-                {!setupReady && <span className="hidden text-[12.5px] text-ink-faint sm:block">Add a product in Page setup to go live</span>}
-                <button
-                  onClick={togglePause}
-                  disabled={pauseBusy || (status !== "paused" && !setupReady)}
-                  className="rounded-[10px] border border-line px-4 py-2 text-[13.5px] font-bold text-ink transition-colors hover:border-ink-faint disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {pauseBusy ? "Working…" : status === "paused" ? "Resume agent" : "Pause agent"}
-                </button>
-              </span>
+            <div className="px-4 pt-4 sm:px-6 sm:pt-5">
+              <div className="flex items-center gap-2.5">
+                <span className={`h-2.5 w-2.5 flex-none rounded-full ${statusDot}`} aria-hidden />
+                <h2 className="min-w-0 truncate text-[17px] font-extrabold text-navy-deep">{page.name}</h2>
+                <span className="ml-auto flex flex-none items-center gap-3">
+                  <button
+                    onClick={togglePause}
+                    disabled={pauseBusy || (status !== "paused" && !setupReady)}
+                    className="rounded-[10px] border border-line px-4 py-2 text-[13.5px] font-bold text-ink transition-colors hover:border-ink-faint disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {pauseBusy ? "Working…" : status === "paused" ? "Resume agent" : "Pause agent"}
+                  </button>
+                </span>
+              </div>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-soft">{statusLine}</p>
+              {!setupReady && <p className="mt-1 text-[12.5px] text-ink-faint">Add a product in Page setup to go live — the button wakes up then.</p>}
             </div>
-            <div className="mt-5 grid grid-cols-2 border-t border-line md:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 border-t border-line md:grid-cols-4">
               {stats.map(([label, value], i) => (
-                <div key={label} className={`px-6 py-4 ${i > 0 ? "border-l border-line" : ""} ${i >= 2 ? "max-md:border-t max-md:border-line" : ""} ${i === 2 ? "max-md:border-l-0" : ""}`}>
+                <div key={label} className={`px-4 py-3.5 sm:px-6 sm:py-4 ${i > 0 ? "border-l border-line" : ""} ${i >= 2 ? "max-md:border-t max-md:border-line" : ""} ${i === 2 ? "max-md:border-l-0" : ""}`}>
                   <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">{label}</div>
                   <div className="tnum mt-0.5 text-[24px] font-extrabold text-navy-deep">{value}</div>
                 </div>
@@ -228,7 +230,7 @@ export default function DashboardMain() {
 
           {/* Setup progress — only while setup is unfinished */}
           {!setupComplete && (
-            <section className="mt-5 rounded-2xl border border-line bg-panel px-6 py-5">
+            <section className="mt-5 rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
               <div className="flex flex-wrap items-baseline gap-3">
                 <h2 className="text-[16px] font-extrabold text-navy-deep">Finish setting up {page.name}</h2>
                 <span className="tnum text-[13px] font-semibold text-ink-soft">{setupPct}% done</span>
@@ -253,7 +255,7 @@ export default function DashboardMain() {
           )}
 
           {/* Needs you */}
-          <section className="mt-5 rounded-2xl border border-line bg-panel px-6 py-5">
+          <section className="mt-5 rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
             <h2 className="text-[16px] font-extrabold text-navy-deep">Needs you</h2>
             {needs.length === 0 ? (
               <p className="mt-2 text-[14px] text-ink-soft">Nothing needs you right now. Your agent is handling the Page.</p>
@@ -272,7 +274,7 @@ export default function DashboardMain() {
 
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             {/* Agent jobs */}
-            <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+            <section className="rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
               <h2 className="text-[16px] font-extrabold text-navy-deep">Agent jobs</h2>
               <p className="mt-0.5 text-[13px] text-ink-soft">Turn a job on and the agent starts doing it for this Page.</p>
               {services.length === 0 ? (
@@ -305,7 +307,7 @@ export default function DashboardMain() {
             </section>
 
             {/* What the agent knows */}
-            <section className="rounded-2xl border border-line bg-panel px-6 py-5">
+            <section className="rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
               <div className="flex items-baseline gap-3">
                 <h2 className="text-[16px] font-extrabold text-navy-deep">What your agent knows</h2>
                 <Link href="/owner/setup" className="ml-auto text-[13.5px] font-bold text-accent">Teach it more →</Link>
@@ -340,7 +342,7 @@ export default function DashboardMain() {
           </div>
 
           {/* Recent orders */}
-          <section className="mt-5 rounded-2xl border border-line bg-panel px-6 py-5">
+          <section className="mt-5 rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
             <h2 className="text-[16px] font-extrabold text-navy-deep">Recent orders</h2>
             {orders.length === 0 ? (
               <p className="mt-2 text-[14px] text-ink-soft">
