@@ -30,11 +30,11 @@ export default function NavbarMain() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-panel/90 backdrop-blur">
       <div className="mx-auto flex h-[64px] w-full max-w-[1240px] items-center gap-2 px-4 sm:gap-3 sm:px-5">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="Pazebook home">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="Gomosto home">
           <span className="flex h-8 w-8 flex-none items-center justify-center rounded-[9px] bg-accent text-[16px] font-black text-accent-ink" aria-hidden>
-            p
+            g
           </span>
-          <span className="text-[17px] font-extrabold tracking-tight text-navy-deep sm:text-[19px]">pazebook</span>
+          <span className="text-[17px] font-extrabold tracking-tight text-navy-deep sm:text-[19px]">gomosto</span>
         </Link>
         <nav className="ml-3 hidden items-center gap-1 md:flex" aria-label="Main">
           {LINKS.map((l) => (

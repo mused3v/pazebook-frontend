@@ -12,9 +12,9 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Pazebook — AI Page Assistant for Facebook Pages",
+  title: "Gomosto — AI Page Assistant for Facebook Pages",
   description:
-    "Pazebook is the AI Page Assistant for Facebook Page owners: it sells, answers, confirms COD orders and tracks delivery while you monitor and approve from one calm dashboard.",
+    "Gomosto is the AI Page Assistant for Facebook Page owners: it sells, answers, confirms COD orders and tracks delivery while you monitor and approve from one calm dashboard.",
 };
 
 

@@ -338,7 +338,7 @@ export default function ShopMain({ slug }: { slug: string }) {
       )}
 
       <footer className="mt-12 border-t border-line pt-4 text-[12.5px] text-ink-faint">
-        {shop.name} · Cash on delivery · Powered by Pazebook
+        {shop.name} · Cash on delivery · Powered by Gomosto
       </footer>
     </div>
   );

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  Pazebook design tokens — the MuseTrade standard, in Pazebook's navy.
+  Gomosto design tokens — the MuseTrade standard, in Gomosto's navy.
   One accent (brand blue). Green/red only as values. Hairlines, not shadows.
   Light is the working theme; .dark (next-themes, class strategy) restates
   the same roles one step darker — the system, not the theme, is the design.

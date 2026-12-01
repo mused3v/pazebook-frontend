@@ -2,7 +2,7 @@ const SECTIONS: { h: string; body: string[] }[] = [
   {
     h: "Who we are",
     body: [
-      "Pazebook is an AI assistant service for Facebook Page owners. A Page owner connects their Page, teaches the assistant about their shop, and the assistant replies to customers, helps take orders, and reports back to the owner.",
+      "Gomosto is an AI assistant service for Facebook Page owners. A Page owner connects their Page, teaches the assistant about their shop, and the assistant replies to customers, helps take orders, and reports back to the owner.",
       "Questions about this policy: mused3v@gmail.com.",
     ],
   },
@@ -13,7 +13,7 @@ const SECTIONS: { h: string; body: string[] }[] = [
       "Connected Pages: when you connect a Facebook Page, we receive the Page's name and ID, and an access token issued by Facebook. The token is stored on our server only — it is never shown on any public page.",
       "Customer conversations: messages customers send to a connected Page are processed so the assistant can reply and help with orders.",
       "Orders: when a customer orders through the assistant or a Page's shop page, we store the details they give — name, phone number, delivery address, and what they ordered — so the Page owner can fulfil the order.",
-      "Teaching data: the products, prices, and answers a Page owner types into Pazebook are stored so the assistant can use them.",
+      "Teaching data: the products, prices, and answers a Page owner types into Gomosto are stored so the assistant can use them.",
     ],
   },
   {
@@ -27,13 +27,13 @@ const SECTIONS: { h: string; body: string[] }[] = [
     h: "Facebook data",
     body: [
       "We receive Page data through Facebook's official interfaces, only with the Page owner's permission, and only for Pages the owner chooses to connect.",
-      "A Page owner can remove Pazebook from their Facebook settings at any time — that stops our access immediately. To have stored Page data deleted as well, email us at mused3v@gmail.com.",
+      "A Page owner can remove Gomosto from their Facebook settings at any time — that stops our access immediately. To have stored Page data deleted as well, email us at mused3v@gmail.com.",
     ],
   },
   {
     h: "Who else sees data",
     body: [
-      "The hosting and email providers that keep Pazebook running process data on our behalf. When a Page owner books a delivery, the order details go to the courier company the owner chose. Nobody else receives personal data from us, except where the law requires it.",
+      "The hosting and email providers that keep Gomosto running process data on our behalf. When a Page owner books a delivery, the order details go to the courier company the owner chose. Nobody else receives personal data from us, except where the law requires it.",
     ],
   },
   {
@@ -50,7 +50,7 @@ const SECTIONS: { h: string; body: string[] }[] = [
   },
   {
     h: "Children",
-    body: ["Pazebook is a tool for business owners. It is not directed at children."],
+    body: ["Gomosto is a tool for business owners. It is not directed at children."],
   },
   {
     h: "Changes to this policy",
@@ -66,7 +66,7 @@ export default function PrivacyMain() {
           <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Legal</div>
           <h1 className="mt-1 text-[30px] font-extrabold tracking-tight text-navy-deep sm:text-[34px]">Privacy Policy</h1>
           <p className="mt-2 max-w-[560px] text-[14.5px] leading-relaxed text-ink-soft">
-            What Pazebook collects, why, and how to have it deleted — in plain words.
+            What Gomosto collects, why, and how to have it deleted — in plain words.
             Last updated 1 December 2026.
           </p>
         </div>

@@ -36,7 +36,7 @@ export default function AdminLoginMain() {
 
   return (
     <div className="mx-auto max-w-[440px] px-4 py-16">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Pazebook admin</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Gomosto admin</p>
       <h1 className="mt-1.5 text-[28px] font-black tracking-[-0.02em] text-navy-deep">Admin sign in</h1>
       <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-soft">
         The whole platform: every owner, every Page, every setup. Only the platform admin account opens this door.
@@ -44,7 +44,7 @@ export default function AdminLoginMain() {
       <form onSubmit={onSubmit} className="mt-6 grid gap-4">
         <div>
           <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor="admin-email">Admin email</label>
-          <input id="admin-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} autoComplete="email" placeholder="you@pazebook.com" />
+          <input id="admin-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} autoComplete="email" placeholder="you@gomosto.com" />
         </div>
         <div>
           <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor="admin-password">Password</label>

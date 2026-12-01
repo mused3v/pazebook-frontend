@@ -37,7 +37,7 @@ export default function ForgotPasswordMain() {
       {sent ? (
         <div className="mt-5">
           <p className="rounded-[10px] border border-line bg-panel px-4 py-3.5 text-[14.5px] leading-relaxed text-ink">
-            If that email has a Pazebook account, a reset link is on its way. The link works once and expires in 30 minutes — check your spam folder too.
+            If that email has a Gomosto account, a reset link is on its way. The link works once and expires in 30 minutes — check your spam folder too.
           </p>
           <p className="mt-4 text-[13.5px] text-ink-soft">
             <Link href="/owner/login" className="font-bold text-accent">Back to sign in</Link>

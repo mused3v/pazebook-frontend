@@ -99,7 +99,7 @@ export default function DemoChat() {
     say({ from: "customer", text: t });
     say({
       from: "agent",
-      text: "In this demonstration the ordering works by taps. A live Pazebook agent also answers typed questions — but only from its owner's own catalogue, prices and rules, never invented ones.",
+      text: "In this demonstration the ordering works by taps. A live Gomosto agent also answers typed questions — but only from its owner's own catalogue, prices and rules, never invented ones.",
     });
   }
 

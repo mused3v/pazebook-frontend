@@ -68,7 +68,7 @@ export default function LoginMain() {
           </p>
         </form>
         <p className="mt-5 border-t border-line pt-4 text-[13.5px] text-ink-soft">
-          New to Pazebook?{" "}
+          New to Gomosto?{" "}
           <Link href="/apply" className="font-bold text-accent">Start your Page Agent</Link>
         </p>
       </section>
