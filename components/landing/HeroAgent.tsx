@@ -23,13 +23,17 @@ const STATUSES = [
 ];
 
 function GomostoMark({ size = 44 }: { size?: number }) {
+  /* The owner's own logo mark (three bars), used as the avatar. */
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" role="img" aria-label="Gomosto avatar">
-      <rect width="48" height="48" rx="13" fill="var(--navy-deep)" />
-      <rect x="12" y="14" width="24" height="5.5" rx="2.75" fill="#ffffff" />
-      <rect x="15" y="21.5" width="21" height="5.5" rx="2.75" fill="#ffffff" opacity="0.85" />
-      <rect x="12" y="29" width="24" height="5.5" rx="2.75" fill="#ffffff" opacity="0.7" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/gomosto-mark.svg"
+      alt="Gomosto avatar"
+      width={size}
+      height={size}
+      className="rounded-[11px]"
+      style={{ width: size, height: size }}
+    />
   );
 }
 
