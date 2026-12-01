@@ -44,7 +44,7 @@ export default function PricingMain() {
                 <div className="mt-0.5 max-w-[340px] text-[13.5px] text-ink-soft">{t.who}</div>
                 <div className="mt-2 max-w-[520px] text-[13px] leading-relaxed text-ink-faint">{t.includes}</div>
               </div>
-              <div className="text-right">
+              <div className="w-full text-left sm:w-auto sm:text-right">
                 <div className="tnum text-[22px] font-extrabold text-navy-deep">{t.price}</div>
                 {t.per && <div className="text-[12.5px] text-ink-faint">{t.per}</div>}
                 <Link href="/apply" className="mt-2 inline-block rounded-[10px] border border-line px-4 py-2 text-[13.5px] font-bold text-ink transition-colors hover:bg-mist">
