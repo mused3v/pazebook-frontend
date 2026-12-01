@@ -224,9 +224,9 @@ export default function OrdersMain() {
         <>
           <div className="flex flex-wrap items-center gap-3">
             {pages.length > 1 && (
-              <div className="inline-flex flex-wrap gap-1 rounded-full bg-mist p-1" role="tablist" aria-label="Your pages">
+              <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-mist p-1" role="tablist" aria-label="Your pages">
                 {pages.map((p) => (
-                  <button key={p.id} role="tab" aria-selected={p.id === page.id} onClick={() => setPage(p)} className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${p.id === page.id ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
+                  <button key={p.id} role="tab" aria-selected={p.id === page.id} onClick={() => setPage(p)} className={`flex-none whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${p.id === page.id ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
                     {p.name}
                   </button>
                 ))}
@@ -332,20 +332,22 @@ export default function OrdersMain() {
             </form>
           )}
 
-          {/* Filters + search */}
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <div className="inline-flex flex-wrap gap-1 rounded-full bg-mist p-1">
+          {/* Filters + search — mobile-first: the status chips are one
+              scrollable row (never a wrapped pill blob), search is
+              full-width under them; on sm+ they share one row. */}
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto bg-mist px-4 py-1 sm:mx-0 sm:rounded-full sm:px-1">
               {["All", ...ORDER_STATUSES].map((s) => (
-                <button key={s} onClick={() => setFilter(s)} className={`rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${filter === s ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
+                <button key={s} onClick={() => setFilter(s)} className={`flex-none whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${filter === s ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
                   {s} <span className="tnum text-ink-faint">{counts[s] || 0}</span>
                 </button>
               ))}
             </div>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, phone, order no…" className="ml-auto w-full max-w-[280px] rounded-[10px] border border-line bg-panel px-3.5 py-2 text-[14px] text-ink outline-none placeholder:text-ink-faint focus:border-accent" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, phone, order no…" className="w-full rounded-[10px] border border-line bg-panel px-3.5 py-2.5 text-[16px] text-ink outline-none placeholder:text-ink-faint focus:border-accent sm:ml-auto sm:w-[280px] sm:flex-none sm:py-2 sm:text-[14px]" />
           </div>
 
           {/* List */}
-          <section className="mt-4 rounded-2xl border border-line bg-panel px-6 py-2">
+          <section className="mt-4 rounded-2xl border border-line bg-panel px-4 py-2 sm:px-6">
             {visible.length === 0 ? (
               <p className="py-6 text-[14px] text-ink-soft">
                 {orders.length === 0 ? "No orders yet. Place a test order in the setup test chat, or add a direct sale above." : "No orders match this filter."}

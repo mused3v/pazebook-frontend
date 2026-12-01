@@ -95,9 +95,9 @@ export default function ActivityMain() {
       ) : (
         <>
           {pages.length > 1 && (
-            <div className="inline-flex flex-wrap gap-1 rounded-full bg-mist p-1" role="tablist" aria-label="Your pages">
+            <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-mist p-1" role="tablist" aria-label="Your pages">
               {pages.map((p) => (
-                <button key={p.id} role="tab" aria-selected={p.id === page.id} onClick={() => setPage(p)} className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${p.id === page.id ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
+                <button key={p.id} role="tab" aria-selected={p.id === page.id} onClick={() => setPage(p)} className={`flex-none whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${p.id === page.id ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
                   {p.name}
                 </button>
               ))}

@@ -82,8 +82,8 @@ export default function LandingMain() {
       <section className="hero-shade relative overflow-hidden border-b border-line">
         <HeroGlow />
         <Wrap className="relative pb-10 pt-12 sm:pt-16">
-          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-            <div>
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-12">
+            <div className="min-w-0">
               <MicroLabel>Gomosto · গোমস্তা — your Page&apos;s own manager</MicroLabel>
               <h1 className="mt-3 text-[38px] font-extrabold leading-[1.06] tracking-tight text-navy-deep sm:text-[54px] lg:text-[58px]">
                 Your agent, your partner in <RotatingWord />
@@ -105,7 +105,7 @@ export default function LandingMain() {
                 </Link>
               </div>
             </div>
-            <div className="pb-5 pt-2 lg:pb-8">
+            <div className="min-w-0 pb-5 pt-2 lg:pb-8">
               <HeroAgent />
             </div>
           </div>
@@ -164,11 +164,11 @@ export default function LandingMain() {
             product, choose an option, confirm a cash-on-delivery order. Your own agent learns
             your catalogue, your tone and your delivery charges the same way.
           </p>
-          <div className="mt-7 grid items-start gap-6 lg:grid-cols-5">
-            <div className="lg:col-span-3">
+          <div className="mt-7 grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
+            <div className="min-w-0 lg:col-span-3">
               <DemoChat />
             </div>
-            <div className="lg:col-span-2">
+            <div className="min-w-0 lg:col-span-2">
               <ol className="divide-y divide-line border-y border-line">
                 {DEMO_POINTS.map((s, i) => (
                   <li key={s.title} className="flex gap-4 py-4">

@@ -54,9 +54,9 @@ const labelCls = "mb-1.5 block text-[12.5px] font-semibold text-ink-soft";
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="inline-flex flex-wrap gap-1 rounded-full bg-mist p-1">
+    <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-mist p-1">
       {options.map((o) => (
-        <button key={o.v} type="button" onClick={() => onChange(o.v)} className={`rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${value === o.v ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
+        <button key={o.v} type="button" onClick={() => onChange(o.v)} className={`flex-none whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${value === o.v ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
           {o.label}
         </button>
       ))}
@@ -354,9 +354,9 @@ export default function SetupMain() {
       ) : (
         <>
           {pages.length > 1 && (
-            <div className="mt-5 inline-flex flex-wrap gap-1 rounded-full bg-mist p-1" role="tablist" aria-label="Your pages">
+            <div className="no-scrollbar mt-5 flex max-w-full gap-1 overflow-x-auto rounded-full bg-mist p-1" role="tablist" aria-label="Your pages">
               {pages.map((p) => (
-                <button key={p.id} role="tab" aria-selected={p.id === page.id} onClick={() => selectPage(p)} className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${p.id === page.id ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
+                <button key={p.id} role="tab" aria-selected={p.id === page.id} onClick={() => selectPage(p)} className={`flex-none whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${p.id === page.id ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
                   {p.name}
                 </button>
               ))}

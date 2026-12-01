@@ -91,7 +91,7 @@ export default function HeroAgent() {
   }, []);
 
   return (
-    <div ref={wrapRef} className="relative mx-auto w-full max-w-[520px]" aria-label="Illustration: the Gomosto agent answering a customer and confirming an order">
+    <div ref={wrapRef} className="relative mx-auto w-full min-w-0 max-w-[520px]" aria-label="Illustration: the Gomosto agent answering a customer and confirming an order">
       {/* Floating job card — top right: a new order */}
       <div data-depth="14" className="absolute -top-3 right-0 z-20 sm:-right-3">
         <div className="hero-float rounded-[12px] border border-line bg-panel px-3.5 py-2.5 shadow-[0_10px_30px_-12px_rgba(15,33,66,0.25)]">
@@ -126,7 +126,7 @@ export default function HeroAgent() {
                 {STATUSES[statusIdx]}
               </div>
             </div>
-            <span className="ml-auto flex-none rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-ink-soft">Your Page assistant</span>
+            <span className="ml-auto hidden flex-none rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-ink-soft min-[420px]:inline-block">Your Page assistant</span>
           </div>
 
           {/* Chat */}
