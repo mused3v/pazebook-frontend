@@ -1,6 +1,7 @@
 import Link from "next/link";
 import RotatingWord from "./RotatingWord";
 import DemoChat from "./DemoChat";
+import HeroGlow from "./HeroGlow";
 
 /* Landing — Gomosto (rebrand 2026-12-01, owner's brief). Gomosto
    (গোমস্তা) is the Bengali word for the owner's trusted manager —
@@ -77,8 +78,9 @@ export default function LandingMain() {
   return (
     <div className="pb-16">
       {/* ── Hero ─────────────────────────────────────────── */}
-      <section className="border-b border-line bg-panel">
-        <Wrap className="pb-10 pt-12 sm:pt-16">
+      <section className="hero-shade relative overflow-hidden border-b border-line">
+        <HeroGlow />
+        <Wrap className="relative pb-10 pt-12 sm:pt-16">
           <MicroLabel>Gomosto · গোমস্তা — your Page&apos;s own manager</MicroLabel>
           <h1 className="mt-3 max-w-[860px] text-[38px] font-extrabold leading-[1.06] tracking-tight text-navy-deep sm:text-[54px] lg:text-[62px]">
             Your agent, your partner in <RotatingWord />

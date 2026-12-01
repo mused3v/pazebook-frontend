@@ -88,6 +88,26 @@ body {
   overflow-x: clip;
 }
 
+/* Hero shade — the soft shaded background of the landing's main
+   section (owner's brief 2026-12-01, from the old landing's hero):
+   layered gentle glows in the brand colours over the panel colour.
+   The main glow sits at --gx/--gy, which HeroGlow moves with the
+   visitor's pointer; defaults place it top-right like the reference. */
+.hero-shade {
+  background:
+    radial-gradient(620px 360px at var(--gx, 74%) var(--gy, 16%), color-mix(in srgb, var(--accent) 15%, transparent), transparent 70%),
+    radial-gradient(820px 480px at 88% -6%, color-mix(in srgb, var(--navy) 9%, transparent), transparent 62%),
+    radial-gradient(720px 460px at 6% 108%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 66%),
+    var(--panel);
+}
+.dark .hero-shade {
+  background:
+    radial-gradient(620px 360px at var(--gx, 74%) var(--gy, 16%), color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
+    radial-gradient(820px 480px at 88% -6%, color-mix(in srgb, var(--navy) 22%, transparent), transparent 62%),
+    radial-gradient(720px 460px at 6% 108%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 66%),
+    var(--panel);
+}
+
 /* Printing an invoice prints only the invoice sheet. */
 @media print {
   body * {
