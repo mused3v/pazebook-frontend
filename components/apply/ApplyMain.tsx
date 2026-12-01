@@ -40,7 +40,7 @@ export default function ApplyMain() {
     if (fb === "connected") toast.success("Verified through Facebook — this Page is proven yours.");
     else if (fb === "nomatch") toast.error(`That Facebook account manages ${searchParams.get("pages") || "no"} other Page(s) — not this one. Log into Facebook as an admin of this Page and try again.`, { duration: 9000 });
     else if (fb === "dialog") toast.error(`Facebook refused the sign-in (code ${searchParams.get("code") || "?"}). Please try again.`, { duration: 9000 });
-    else if (fb === "error") toast.error(`The connect broke at the "${searchParams.get("step") || "?"}" step. Please try again.`, { duration: 9000 });
+    else if (fb === "error") toast.error(`The connect broke at the "${searchParams.get("step") || "?"}" step${searchParams.get("why") ? `: ${searchParams.get("why")}` : ""}. Tell Muse exactly this and he will fix it.`, { duration: 12000 });
     else if (fb !== "off") toast.error("The Facebook verification did not finish. Please try again.");
     if (getToken()) {
       fetchPages().then((pages) => { if (pages[0]) setDonePage(pages[0]); }).catch(() => undefined);

@@ -163,7 +163,8 @@ export default function SetupMain() {
       toast.error(`Facebook refused the sign-in (code ${searchParams.get("code") || "?"}). Tell Muse this code and he will fix it.`, { duration: 10000 });
       setStep("connect");
     } else if (fb === "error") {
-      toast.error(`The connect broke at the "${searchParams.get("step") || "?"}" step. Tell Muse that step name and he will fix it.`, { duration: 10000 });
+      const why = searchParams.get("why");
+      toast.error(`The connect broke at the "${searchParams.get("step") || "?"}" step${why ? `: ${why}` : ""}. Tell Muse exactly this and he will fix it.`, { duration: 12000 });
       setStep("connect");
     } else {
       toast.error("The Facebook connect did not finish. Please try again.");
