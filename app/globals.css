@@ -108,6 +108,27 @@ body {
     var(--panel);
 }
 
+/* Hero-alive motion — the floating job cards around the Gomosto
+   agent visual drift gently; the typing dots pulse. Slow and small:
+   alive, never busy. Reduced-motion visitors get stillness. */
+@keyframes hero-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+.hero-float {
+  animation: hero-float 5.5s ease-in-out infinite;
+}
+@keyframes hero-dot {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+.hero-dot {
+  animation: hero-dot 1.3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-float, .hero-dot { animation: none; }
+}
+
 /* Printing an invoice prints only the invoice sheet. */
 @media print {
   body * {

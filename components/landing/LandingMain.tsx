@@ -2,6 +2,7 @@ import Link from "next/link";
 import RotatingWord from "./RotatingWord";
 import DemoChat from "./DemoChat";
 import HeroGlow from "./HeroGlow";
+import HeroAgent from "./HeroAgent";
 
 /* Landing — Gomosto (rebrand 2026-12-01, owner's brief). Gomosto
    (গোমস্তা) is the Bengali word for the owner's trusted manager —
@@ -81,25 +82,32 @@ export default function LandingMain() {
       <section className="hero-shade relative overflow-hidden border-b border-line">
         <HeroGlow />
         <Wrap className="relative pb-10 pt-12 sm:pt-16">
-          <MicroLabel>Gomosto · গোমস্তা — your Page&apos;s own manager</MicroLabel>
-          <h1 className="mt-3 max-w-[860px] text-[38px] font-extrabold leading-[1.06] tracking-tight text-navy-deep sm:text-[54px] lg:text-[62px]">
-            Your agent, your partner in <RotatingWord />
-          </h1>
-          <p className="mt-4 max-w-[620px] text-[15.5px] leading-relaxed text-ink-soft sm:text-[16.5px]">
-            Gomosto is the AI manager for your Facebook Page — it answers customers, sells,
-            confirms orders and keeps the books, trained only on your shop and connected the
-            official way. You watch everything from one dashboard, and approve anything that matters.
-          </p>
-          <p className="mt-2 max-w-[620px] text-[14.5px] leading-relaxed text-ink-soft">
-            আপনার পেজের নিজের গোমস্তা — কাস্টমার সামলায়, অর্ডার নেয়, হিসাব রাখে। মালিক আপনি, নজরদারিও আপনার।
-          </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link href="/apply" className="rounded-[10px] bg-accent px-6 py-3 text-[15px] font-bold text-accent-ink transition-opacity hover:opacity-90">
-              Start your Page Agent
-            </Link>
-            <Link href="#demo-request" className="rounded-[10px] border border-line px-6 py-3 text-[15px] font-bold text-ink transition-colors hover:bg-mist">
-              Request a demo
-            </Link>
+          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
+            <div>
+              <MicroLabel>Gomosto · গোমস্তা — your Page&apos;s own manager</MicroLabel>
+              <h1 className="mt-3 text-[38px] font-extrabold leading-[1.06] tracking-tight text-navy-deep sm:text-[54px] lg:text-[58px]">
+                Your agent, your partner in <RotatingWord />
+              </h1>
+              <p className="mt-4 max-w-[560px] text-[15.5px] leading-relaxed text-ink-soft sm:text-[16.5px]">
+                Gomosto is the AI manager for your Facebook Page — it answers customers, sells,
+                confirms orders and keeps the books, trained only on your shop and connected the
+                official way. You watch everything from one dashboard, and approve anything that matters.
+              </p>
+              <p className="mt-2 max-w-[560px] text-[14.5px] leading-relaxed text-ink-soft">
+                আপনার পেজের নিজের গোমস্তা — কাস্টমার সামলায়, অর্ডার নেয়, হিসাব রাখে। মালিক আপনি, নজরদারিও আপনার।
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link href="/apply" className="rounded-[10px] bg-accent px-6 py-3 text-[15px] font-bold text-accent-ink transition-opacity hover:opacity-90">
+                  Start your Page Agent
+                </Link>
+                <Link href="#demo-request" className="rounded-[10px] border border-line bg-panel px-6 py-3 text-[15px] font-bold text-ink transition-colors hover:bg-mist">
+                  Request a demo
+                </Link>
+              </div>
+            </div>
+            <div className="pb-5 pt-2 lg:pb-8">
+              <HeroAgent />
+            </div>
           </div>
 
           {/* Proof strip — what the demonstration below actually does */}
