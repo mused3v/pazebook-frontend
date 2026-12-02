@@ -4,11 +4,11 @@ import DemoChat from "./DemoChat";
 import HeroGlow from "./HeroGlow";
 import HeroAgent from "./HeroAgent";
 
-/* Landing — Gomosto (rebrand 2026-12-01, owner's brief). Gomosto
+/* Landing — Gomostha (rebrand 2026-12-01, owner's brief). Gomostha
    (গোমস্তা) is the Bengali word for the owner's trusted manager —
    the person who ran the shop, served customers and kept the books
    while the owner watched over everything. That is exactly this
-   product: an AI agent that works the Page like a gomosto, taught
+   product: an AI agent that works the Page like a gomostha, taught
    and monitored by its owner. Design: Relume band system + Khalid
    Farhan agency voice in the MuseTrade system (one accent,
    hairlines, micro-label + hero value). Copy is mostly English with
@@ -67,12 +67,12 @@ const CHANNELS = [
 ];
 
 const FAQS = [
-  { q: "What does \u201cGomosto\u201d mean?", a: "গোমস্তা — in Bengal, the gomosto was the owner's trusted manager: the person who ran the shop, served the customers and kept the books while the owner kept watch over everything. Your Gomosto does the same work for your Facebook Page — an agent that works like your own manager, and answers to you." },
+  { q: "What does \u201cGomostha\u201d mean?", a: "গোমস্তা — in Bengal, the gomostha was the owner's trusted manager: the person who ran the shop, served the customers and kept the books while the owner kept watch over everything. Your Gomostha does the same work for your Facebook Page — an agent that works like your own manager, and answers to you." },
   { q: "Do you need my Facebook password?", a: "Never. Your Page connects through Facebook's official login — you sign in on Facebook itself and tap Allow. We receive a Page permission, not your password, and you can remove it from Facebook at any time." },
   { q: "What happens when the agent doesn't know an answer?", a: "It says so and hands the conversation to you, with the question flagged in your dashboard. It never invents a price, a policy or a promise." },
   { q: "Can I stop it whenever I want?", a: "Yes. Pause is one tap on your dashboard and takes effect instantly. Approvals for posts, refunds and ad spend stay yours even while it runs." },
   { q: "How long does setup take?", a: "One sitting for most Pages: connect, teach the basics, choose the jobs, test as a customer, go live. Products can be added by pasting your price list — the agent drafts them for your review." },
-  { q: "Is Gomosto only for Bangladesh?", a: "It is built first for Bangladeshi Pages and businesses — Bangla, Banglish, bKash and cash-on-delivery are home ground here. Any Facebook Page, anywhere, can use it the same way." },
+  { q: "Is Gomostha only for Bangladesh?", a: "It is built first for Bangladeshi Pages and businesses — Bangla, Banglish, bKash and cash-on-delivery are home ground here. Any Facebook Page, anywhere, can use it the same way." },
 ];
 
 export default function LandingMain() {
@@ -84,12 +84,12 @@ export default function LandingMain() {
         <Wrap className="relative pb-10 pt-12 sm:pt-16">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-12">
             <div className="min-w-0">
-              <MicroLabel>Gomosto · গোমস্তা — your Page&apos;s own manager</MicroLabel>
+              <MicroLabel>Gomostha · গোমস্তা — your Page&apos;s own manager</MicroLabel>
               <h1 className="mt-3 text-[38px] font-extrabold leading-[1.06] tracking-tight text-navy-deep sm:text-[54px] lg:text-[58px]">
                 Your agent, your partner in <RotatingWord />
               </h1>
               <p className="mt-4 max-w-[560px] text-[15.5px] leading-relaxed text-ink-soft sm:text-[16.5px]">
-                Gomosto is the AI manager for your Facebook Page — it answers customers, sells,
+                Gomostha is the AI manager for your Facebook Page — it answers customers, sells,
                 confirms orders and keeps the books, trained only on your shop and connected the
                 official way. You watch everything from one dashboard, and approve anything that matters.
               </p>
@@ -135,7 +135,7 @@ export default function LandingMain() {
       <section id="services">
         <Wrap className="py-12 sm:py-14">
           <MicroLabel>One agent, every job</MicroLabel>
-          <SectionTitle>What your Gomosto does</SectionTitle>
+          <SectionTitle>What your Gomostha does</SectionTitle>
           <p className="mt-2 max-w-[560px] text-[14.5px] leading-relaxed text-ink-soft">
             Taught once on your shop, then switched on job by job — per Page.
           </p>
@@ -160,7 +160,7 @@ export default function LandingMain() {
           <MicroLabel>Demonstration · লাইভ ডেমো</MicroLabel>
           <SectionTitle>Try the agent yourself</SectionTitle>
           <p className="mt-2 max-w-[640px] text-[14.5px] leading-relaxed text-ink-soft">
-            This is a sample shop with its Gomosto switched on. Tap like a customer — pick a
+            This is a sample shop with its Gomostha switched on. Tap like a customer — pick a
             product, choose an option, confirm a cash-on-delivery order. Your own agent learns
             your catalogue, your tone and your delivery charges the same way.
           </p>
@@ -200,7 +200,7 @@ export default function LandingMain() {
           <p className="mt-2 max-w-[620px] text-[14.5px] leading-relaxed text-ink-soft">
             The sample shop shows the flow — your own Page shows the truth. Request a demo and
             we onboard you personally during early access: connect your Page, teach the agent a
-            few of your real products, and watch it answer like your own gomosto before you
+            few of your real products, and watch it answer like your own gomostha before you
             decide anything.
           </p>
           <div className="mt-6 grid gap-x-6 gap-y-5 border-t border-line pt-6 sm:grid-cols-3">
@@ -303,7 +303,7 @@ export default function LandingMain() {
           <MicroLabel>Pricing</MicroLabel>
           <SectionTitle>Start free. Plans priced openly.</SectionTitle>
           <p className="mt-2 max-w-[600px] text-[14.5px] leading-relaxed text-ink-soft">
-            Gomosto is free while in early access. Paid plan prices will be published here
+            Gomostha is free while in early access. Paid plan prices will be published here
             before they ever apply to you — never a surprise charge.
           </p>
           <Link href="/pricing" className="mt-5 inline-block rounded-[10px] border border-line px-5 py-2.5 text-[14.5px] font-bold text-ink transition-colors hover:bg-mist">
@@ -338,7 +338,7 @@ export default function LandingMain() {
             Let&apos;s put your Page to work.
           </h2>
           <p className="mx-auto mt-3 max-w-[480px] text-[14.5px] leading-relaxed text-ink-soft">
-            Your Page is already getting messages. Give it a gomosto that answers every one of
+            Your Page is already getting messages. Give it a gomostha that answers every one of
             them — taught by you, watched by you.
           </p>
           <Link href="/apply" className="mt-6 inline-block rounded-[10px] bg-accent px-6 py-3 text-[15px] font-bold text-accent-ink transition-opacity hover:opacity-90">
@@ -350,7 +350,7 @@ export default function LandingMain() {
 
       <footer className="mt-10">
         <Wrap className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink-faint">
-          <span>© 2026 Gomosto</span>
+          <span>© 2026 Gomostha</span>
           <span className="flex gap-4">
             <Link href="/pricing" className="hover:text-ink">Pricing</Link>
             <Link href="/privacy" className="hover:text-ink">Privacy</Link>

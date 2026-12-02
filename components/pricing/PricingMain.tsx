@@ -32,7 +32,7 @@ export default function PricingMain() {
           <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Pricing</div>
           <h1 className="mt-1 text-[30px] font-extrabold tracking-tight text-navy-deep sm:text-[34px]">Plans</h1>
           <p className="mt-2 max-w-[520px] text-[14.5px] leading-relaxed text-ink-soft">
-            Gomosto is in early access. The first Pages start free while we onboard them
+            Gomostha is in early access. The first Pages start free while we onboard them
             personally — paid plans open soon, and early Pages keep their welcome terms.
           </p>
         </div>

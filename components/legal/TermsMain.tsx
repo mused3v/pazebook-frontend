@@ -1,8 +1,8 @@
 const SECTIONS: { h: string; body: string[] }[] = [
   {
-    h: "What Gomosto is",
+    h: "What Gomostha is",
     body: [
-      "Gomosto is an AI assistant for Facebook Page owners. It replies to a Page's customers, helps take orders, and reports to the owner, using the information the owner teaches it. Gomosto is in early access, and features may change as it grows.",
+      "Gomostha is an AI assistant for Facebook Page owners. It replies to a Page's customers, helps take orders, and reports to the owner, using the information the owner teaches it. Gomostha is in early access, and features may change as it grows.",
     ],
   },
   {
@@ -14,26 +14,26 @@ const SECTIONS: { h: string; body: string[] }[] = [
   {
     h: "The assistant acts for you",
     body: [
-      "The assistant speaks to your customers in your shop's name, using your products, prices, and answers. You are responsible for those products, prices, and promises. A sale is an agreement between you and your customer — Gomosto is the tool, never the seller.",
+      "The assistant speaks to your customers in your shop's name, using your products, prices, and answers. You are responsible for those products, prices, and promises. A sale is an agreement between you and your customer — Gomostha is the tool, never the seller.",
       "For sensitive actions such as publishing posts or spending on ads, the assistant prepares the work and you approve it before anything goes out, where those features are enabled.",
     ],
   },
   {
     h: "Acceptable use",
     body: [
-      "Do not use Gomosto to send spam, to sell illegal goods, or to break Facebook's rules or the law. We may suspend accounts that do.",
+      "Do not use Gomostha to send spam, to sell illegal goods, or to break Facebook's rules or the law. We may suspend accounts that do.",
     ],
   },
   {
     h: "Early access and pricing",
     body: [
-      "Gomosto is free while in early access. Paid plans will be announced before they apply to anyone, and nobody will ever be charged without agreeing first.",
+      "Gomostha is free while in early access. Paid plans will be announced before they apply to anyone, and nobody will ever be charged without agreeing first.",
     ],
   },
   {
     h: "Availability and responsibility",
     body: [
-      "We work to keep Gomosto running, but during early access the service is provided as it is, without guarantees. To the fullest extent the law allows, our total responsibility for any claim is limited to the amount you paid us in the three months before the claim (which, during free early access, is zero).",
+      "We work to keep Gomostha running, but during early access the service is provided as it is, without guarantees. To the fullest extent the law allows, our total responsibility for any claim is limited to the amount you paid us in the three months before the claim (which, during free early access, is zero).",
     ],
   },
   {
@@ -45,7 +45,7 @@ const SECTIONS: { h: string; body: string[] }[] = [
   {
     h: "Changes and contact",
     body: [
-      "If these terms change, the new version will be posted on this page with a new date. Continuing to use Gomosto after a change means you accept the new terms.",
+      "If these terms change, the new version will be posted on this page with a new date. Continuing to use Gomostha after a change means you accept the new terms.",
       "Questions: mused3v@gmail.com.",
     ],
   },
@@ -59,7 +59,7 @@ export default function TermsMain() {
           <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Legal</div>
           <h1 className="mt-1 text-[30px] font-extrabold tracking-tight text-navy-deep sm:text-[34px]">Terms of Service</h1>
           <p className="mt-2 max-w-[560px] text-[14.5px] leading-relaxed text-ink-soft">
-            The simple agreement between Gomosto and the Page owners who use it.
+            The simple agreement between Gomostha and the Page owners who use it.
             Last updated 1 December 2026.
           </p>
         </div>

@@ -33,13 +33,13 @@ export default function ForgotPasswordMain() {
   return (
     <div className="mx-auto max-w-[440px] px-4 py-16">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/gomosto-mark.svg" alt="Gomosto" className="mb-4 h-11 w-11 rounded-[11px]" />
+      <img src="/gomosto-mark.svg" alt="Gomostha" className="mb-4 h-11 w-11 rounded-[11px]" />
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Password recovery</p>
       <h1 className="mt-1.5 text-[28px] font-black tracking-[-0.02em] text-navy-deep">Forgot your password?</h1>
       {sent ? (
         <div className="mt-5">
           <p className="rounded-[10px] border border-line bg-panel px-4 py-3.5 text-[14.5px] leading-relaxed text-ink">
-            If that email has a Gomosto account, a reset link is on its way. The link works once and expires in 30 minutes — check your spam folder too.
+            If that email has a Gomostha account, a reset link is on its way. The link works once and expires in 30 minutes — check your spam folder too.
           </p>
           <p className="mt-4 text-[13.5px] text-ink-soft">
             <Link href="/owner/login" className="font-bold text-accent">Back to sign in</Link>

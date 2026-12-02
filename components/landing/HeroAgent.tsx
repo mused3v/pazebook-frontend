@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/* "Gomosto at work" — the living half of the hero (owner's brief
+/* "Gomostha at work" — the living half of the hero (owner's brief
    2026-12-01: the landing felt like a dead body; make it alive,
    interactive and professional, like the reference template's
-   character visual — an AI avatar called Gomosto, busy with your
+   character visual — an AI avatar called Gomostha, busy with your
    Page as your assistant). Built as a product scene, not a cartoon:
-   the Gomosto avatar (the three-bars mark) working a real chat —
+   the Gomostha avatar (the three-bars mark) working a real chat —
    a customer asks, the agent answers with a product, an order is
    confirmed — with its current job cycling in the status line and
    small job cards floating at different depths. Pointer parallax
@@ -22,13 +22,13 @@ const STATUSES = [
   "Drafting your daily report",
 ];
 
-function GomostoMark({ size = 44 }: { size?: number }) {
+function GomosthaMark({ size = 44 }: { size?: number }) {
   /* The owner's own logo mark (three bars), used as the avatar. */
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/gomosto-mark.svg"
-      alt="Gomosto avatar"
+      alt="Gomostha avatar"
       width={size}
       height={size}
       className="rounded-[11px]"
@@ -91,7 +91,7 @@ export default function HeroAgent() {
   }, []);
 
   return (
-    <div ref={wrapRef} className="relative mx-auto w-full min-w-0 max-w-[520px]" aria-label="Illustration: the Gomosto agent answering a customer and confirming an order">
+    <div ref={wrapRef} className="relative mx-auto w-full min-w-0 max-w-[520px]" aria-label="Illustration: the Gomostha agent answering a customer and confirming an order">
       {/* Floating job card — top right: a new order */}
       <div data-depth="14" className="absolute -top-3 right-0 z-20 sm:-right-3">
         <div className="hero-float rounded-[12px] border border-line bg-panel px-3.5 py-2.5 shadow-[0_10px_30px_-12px_rgba(15,33,66,0.25)]">
@@ -116,11 +116,11 @@ export default function HeroAgent() {
           {/* Agent header */}
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
             <span className="relative flex-none">
-              <GomostoMark size={40} />
+              <GomosthaMark size={40} />
               <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-panel bg-good" aria-hidden />
             </span>
             <div className="min-w-0">
-              <div className="text-[14px] font-extrabold text-navy-deep">Gomosto</div>
+              <div className="text-[14px] font-extrabold text-navy-deep">Gomostha</div>
               <div className="truncate text-[12px] text-ink-soft" aria-live="polite">
                 <span className="font-semibold text-good">Working now · </span>
                 {STATUSES[statusIdx]}

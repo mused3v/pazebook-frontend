@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  Gomosto design tokens — the MuseTrade standard, in Gomosto's navy.
+  Gomostha design tokens — the MuseTrade standard, in Gomostha's navy.
   One accent (brand blue). Green/red only as values. Hairlines, not shadows.
   Light is the working theme; .dark (next-themes, class strategy) restates
   the same roles one step darker — the system, not the theme, is the design.
@@ -108,7 +108,7 @@ body {
     var(--panel);
 }
 
-/* Hero-alive motion — the floating job cards around the Gomosto
+/* Hero-alive motion — the floating job cards around the Gomostha
    agent visual drift gently; the typing dots pulse. Slow and small:
    alive, never busy. Reduced-motion visitors get stillness. */
 @keyframes hero-float {

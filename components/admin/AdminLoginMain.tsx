@@ -37,8 +37,8 @@ export default function AdminLoginMain() {
   return (
     <div className="mx-auto max-w-[440px] px-4 py-16">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/gomosto-mark.svg" alt="Gomosto" className="mb-4 h-11 w-11 rounded-[11px]" />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Gomosto admin</p>
+      <img src="/gomosto-mark.svg" alt="Gomostha" className="mb-4 h-11 w-11 rounded-[11px]" />
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Gomostha admin</p>
       <h1 className="mt-1.5 text-[28px] font-black tracking-[-0.02em] text-navy-deep">Admin sign in</h1>
       <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-soft">
         The whole platform: every owner, every Page, every setup. Only the platform admin account opens this door.
@@ -46,7 +46,7 @@ export default function AdminLoginMain() {
       <form onSubmit={onSubmit} className="mt-6 grid gap-4">
         <div>
           <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor="admin-email">Admin email</label>
-          <input id="admin-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} autoComplete="email" placeholder="you@gomosto.com" />
+          <input id="admin-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} autoComplete="email" placeholder="you@gomostha.com" />
         </div>
         <div>
           <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor="admin-password">Password</label>

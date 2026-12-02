@@ -1,5 +1,5 @@
 /**
- * Endpoint map for the Gomosto platform API.
+ * Endpoint map for the Gomostha platform API.
  * The browser never calls the backend directly: every path here is served
  * by the Next.js API route at app/api/platform/[...path]/route.ts, which
  * forwards to the platform backend (Railway). One door for all data.

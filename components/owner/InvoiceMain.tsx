@@ -124,7 +124,7 @@ export default function InvoiceMain() {
             <span className="text-ink"><strong>Cash on delivery:</strong> please pay <span className="tnum font-bold">{bdt(order.total)}</span> to the delivery person.</span>
           )}
         </div>
-        <p className="mt-5 text-[12.5px] text-ink-faint">Thank you for shopping with {page.name}. Invoice {order.orderId} · via Gomosto</p>
+        <p className="mt-5 text-[12.5px] text-ink-faint">Thank you for shopping with {page.name}. Invoice {order.orderId} · via Gomostha</p>
       </section>
     </div>
   );
