@@ -211,6 +211,16 @@ export async function parseProductsText(id: string, text: string): Promise<{ dra
   });
 }
 
+/** Owner chat (Phase 1): ask the gomostha about orders/sales/stock, or
+ *  pull product drafts from the Page's own Facebook posts. Answers are
+ *  computed from real store data on the backend — never invented. */
+export async function ownerChat(id: string, text: string): Promise<{ replies: { text: string }[]; drafts?: PProduct[] }> {
+  return api<{ replies: { text: string }[]; drafts?: PProduct[] }>(`/pages/${id}/owner-chat`, {
+    method: "POST",
+    body: JSON.stringify({ text }),
+  });
+}
+
 export async function fetchUsage(id: string): Promise<PUsage | null> {
   try {
     /* The usage endpoint returns the summary object itself, unwrapped. */

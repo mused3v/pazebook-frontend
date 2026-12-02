@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 const TABS = [
   { href: "/owner", label: "Dashboard" },
+  { href: "/owner/chat", label: "Chat" },
   { href: "/owner/orders", label: "Orders" },
   { href: "/owner/activity", label: "Activity" },
   { href: "/owner/setup", label: "Page setup" },
@@ -15,6 +16,7 @@ const TABS = [
 /* Small stroke icons for the mobile tab bar — drawn, not emoji. */
 const ICONS: Record<string, React.ReactNode> = {
   "/owner": (<><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></>),
+  "/owner/chat": (<><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.3 0-2.6-.3-3.7-.8L3.5 20.5l1.3-5.3A8.5 8.5 0 1 1 21 11.5z" /><path d="M8 10.5h8M8 13.5h5" /></>),
   "/owner/orders": (<><path d="M6 3.5h12v17l-2-1.6-2 1.6-2-1.6L10 20.5l-2-1.6-2 1.6z" /><path d="M9 8.5h6M9 12h6" /></>),
   "/owner/activity": (<path d="M3 12h4l2.5-6 4 12 2.5-6h5" />),
   "/owner/setup": (<><path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="17" r="2" /></>),
@@ -74,7 +76,7 @@ export default function OwnerNav() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
         aria-label="Owner"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {TABS.map((t) => {
             const active = pathname === t.href;
             return (

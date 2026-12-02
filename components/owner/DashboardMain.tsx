@@ -228,6 +228,18 @@ export default function DashboardMain() {
             </div>
           </section>
 
+          {/* Owner chat entry — the lazy door: just ask */}
+          <Link href="/owner/chat" className="mt-5 flex items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-3.5 transition-colors hover:bg-mist sm:px-6">
+            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-accent/10 text-accent">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.3 0-2.6-.3-3.7-.8L3.5 20.5l1.3-5.3A8.5 8.5 0 1 1 21 11.5z" /><path d="M8 10.5h8M8 13.5h5" /></svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14.5px] font-bold text-navy-deep">Talk to your gomostha</span>
+              <span className="block text-[13px] text-ink-soft">Ask "ajke koto sell holo?" — or add a product by sending a photo in the chat.</span>
+            </span>
+            <span className="flex-none text-ink-faint" aria-hidden>→</span>
+          </Link>
+
           {/* Setup progress — only while setup is unfinished */}
           {!setupComplete && (
             <section className="mt-5 rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
