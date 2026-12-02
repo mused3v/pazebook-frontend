@@ -104,6 +104,9 @@ export default function LandingMain() {
                   Request a demo
                 </Link>
               </div>
+              <p className="mt-4 text-[13.5px] font-semibold text-ink-soft">
+                14-day free trial — see it work for your Page before you pay anything.
+              </p>
             </div>
             <div className="min-w-0 pb-5 pt-2 lg:pb-8">
               <HeroAgent />
@@ -297,14 +300,46 @@ export default function LandingMain() {
         </Wrap>
       </section>
 
+      {/* ── Launch offer ─────────────────────────────────── */}
+      <section id="offer" className="border-y border-line bg-panel">
+        <Wrap className="py-12 sm:py-14">
+          <MicroLabel>Launch offer</MicroLabel>
+          <SectionTitle>Start with everything on the table</SectionTitle>
+          <div className="mt-7 divide-y divide-line border-y border-line">
+            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 py-5">
+              <span className="tnum w-10 flex-none text-[15px] font-extrabold text-accent">01</span>
+              <h3 className="min-w-[220px] flex-1 text-[17px] font-extrabold text-navy-deep">14-day free trial</h3>
+              <p className="w-full text-[14.5px] leading-relaxed text-ink-soft sm:w-auto sm:max-w-[520px] sm:flex-1">
+                Your full agent, free for 14 days — answering, selling and reporting on your real Page before you pay anything.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 py-5">
+              <span className="tnum w-10 flex-none text-[15px] font-extrabold text-accent">02</span>
+              <h3 className="min-w-[220px] flex-1 text-[17px] font-extrabold text-navy-deep">A complete social manager</h3>
+              <p className="w-full text-[14.5px] leading-relaxed text-ink-soft sm:w-auto sm:max-w-[520px] sm:flex-1">
+                Sales, support, orders, delivery and marketing for your Page — one agent, one dashboard, nothing scattered.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 py-5">
+              <span className="tnum w-10 flex-none text-[15px] font-extrabold text-accent">03</span>
+              <h3 className="min-w-[220px] flex-1 text-[17px] font-extrabold text-navy-deep">Free website design — first 10 businesses</h3>
+              <p className="w-full text-[14.5px] leading-relaxed text-ink-soft sm:w-auto sm:max-w-[520px] sm:flex-1">
+                Join among the first 10 businesses and we customize your shop website design for free — your colours, your style, your shop.
+              </p>
+            </div>
+          </div>
+        </Wrap>
+      </section>
+
       {/* ── Pricing teaser ───────────────────────────────── */}
       <section>
         <Wrap className="py-12 sm:py-14">
           <MicroLabel>Pricing</MicroLabel>
           <SectionTitle>Start free. Plans priced openly.</SectionTitle>
           <p className="mt-2 max-w-[600px] text-[14.5px] leading-relaxed text-ink-soft">
-            Gomostha is free while in early access. Paid plan prices will be published here
-            before they ever apply to you — never a surprise charge.
+            Every business starts with a 14-day free trial, and Gomostha is free while in
+            early access. Paid plan prices will be published here before they ever apply
+            to you — never a surprise charge.
           </p>
           <Link href="/pricing" className="mt-5 inline-block rounded-[10px] border border-line px-5 py-2.5 text-[14.5px] font-bold text-ink transition-colors hover:bg-mist">
             See pricing
