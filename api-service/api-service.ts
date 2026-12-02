@@ -108,6 +108,15 @@ export interface POrderEvent {
   text: string;
 }
 
+export interface POrderItem {
+  productId: string;
+  name: string;
+  price: number;
+  qty: number;
+  size?: string;
+  color?: string;
+}
+
 export interface POrder {
   orderId: string;
   pageId: string;
@@ -122,7 +131,11 @@ export interface POrder {
   total: number;
   status: string;
   events?: POrderEvent[];
-  source?: "agent" | "manual" | "shop";
+  source?: "agent" | "manual" | "shop" | "pos";
+  items?: POrderItem[];
+  itemsTaken?: { productId: string; taken: number }[];
+  discount?: number;
+  paymentMethod?: "cash" | "bkash" | "due";
   deliveryCharge?: number;
   paid?: boolean;
   flag?: string;
@@ -224,6 +237,50 @@ export async function adjustStock(id: string, productId: string, body: { delta?:
     body: JSON.stringify(body),
   });
   return j.product;
+}
+
+export interface PPosInput {
+  items: { productId: string; qty: number }[];
+  name?: string;
+  phone?: string;
+  address?: string;
+  discount?: number;
+  deliveryCharge?: number;
+  paymentMethod: "cash" | "bkash" | "due";
+  note?: string;
+}
+
+/** POS sale (Phase B): the server prices the basket from the catalogue
+ *  and takes stock. Returns the created order (invoice-ready). */
+export async function createPosSale(id: string, input: PPosInput): Promise<POrder> {
+  const j = await api<{ order: POrder }>(`/pages/${id}/pos`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return j.order;
+}
+
+export interface PCustomer {
+  phone: string;
+  name: string;
+  orders: number;
+  spent: number;
+  cancelled: number;
+  firstOrderAt: string;
+  lastOrderAt: string;
+  topProducts: string[];
+  recent: { orderId: string; date: string; total: number; status: string; label: string }[];
+  flag?: string;
+}
+
+/** Customers (Phase C): buyers aggregated from the Page's orders. */
+export async function fetchCustomers(id: string): Promise<PCustomer[]> {
+  try {
+    const j = await api<{ customers: PCustomer[] }>(`/pages/${id}/customers`);
+    return j.customers;
+  } catch {
+    return [];
+  }
 }
 
 /** The stock-movement log for a Page, newest first. */

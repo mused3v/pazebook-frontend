@@ -27,7 +27,7 @@ function fmtDate(iso: string): string {
   return d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" });
 }
 
-const SOURCE_LABEL: Record<string, string> = { agent: "Agent", manual: "Direct sale", shop: "Shop" };
+const SOURCE_LABEL: Record<string, string> = { agent: "Agent", manual: "Direct sale", shop: "Shop", pos: "POS" };
 const NEXT_ACTIONS: Record<string, { label: string; to: string }[]> = {
   Unconfirmed: [
     { label: "Confirm order", to: "Confirmed" },
@@ -111,6 +111,14 @@ export default function OrdersMain() {
 
   const productOf = (o: POrder) => page?.products.find((p) => p.ID === o.productId);
   const productName = (o: POrder) => productOf(o)?.Name || o.productId;
+  /* Multi-item (POS) orders summarise as "First item + N more". */
+  const orderLabel = (o: POrder) => {
+    if (o.items?.length) {
+      const first = o.items[0];
+      return o.items.length > 1 ? `${first.name} + ${o.items.length - 1} more` : `${first.name}${first.qty > 1 ? ` × ${first.qty}` : ""}`;
+    }
+    return `${productName(o)}${o.qty > 1 ? ` × ${o.qty}` : ""}`;
+  };
 
   async function onStatus(o: POrder, to: string) {
     if (!page) return;
@@ -361,7 +369,7 @@ export default function OrdersMain() {
                     <li key={o.orderId} className="py-3">
                       <button onClick={() => { setOpenId(open ? "" : o.orderId); setNoteDraft(""); }} className="flex w-full flex-wrap items-baseline gap-x-4 gap-y-1 text-left" aria-expanded={open}>
                         <span className="tnum text-[13px] font-bold text-ink-faint">{o.orderId}</span>
-                        <span className="text-[14.5px] font-semibold text-ink">{productName(o)}{o.qty > 1 ? ` × ${o.qty}` : ""}</span>
+                        <span className="text-[14.5px] font-semibold text-ink">{orderLabel(o)}</span>
                         <span className="text-[13.5px] text-ink-soft">{o.name} · {o.phone}</span>
                         <span className="ml-auto flex items-baseline gap-3">
                           <span className="hidden text-[12px] font-semibold text-ink-faint sm:block">{SOURCE_LABEL[o.source || "agent"]}</span>
@@ -385,9 +393,15 @@ export default function OrdersMain() {
                             </div>
                             <div>
                               <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Item</div>
-                              <div className="mt-1 font-semibold text-ink">{productName(o)}</div>
-                              <div className="text-ink-soft">{[o.size, o.color].filter(Boolean).join(" · ") || "Standard"}</div>
-                              <div className="tnum text-ink-soft">{bdt(productOf(o)?.Price || 0)} × {o.qty}</div>
+                              <div className="mt-1 font-semibold text-ink">{orderLabel(o)}</div>
+                              {o.items && o.items.length > 1 ? (
+                                <div className="text-ink-soft">{o.items.map((it) => `${it.name} × ${it.qty}`).join(", ")}</div>
+                              ) : (
+                                <>
+                                  <div className="text-ink-soft">{[o.size, o.color].filter(Boolean).join(" · ") || "Standard"}</div>
+                                  <div className="tnum text-ink-soft">{bdt(productOf(o)?.Price || 0)} × {o.qty}</div>
+                                </>
+                              )}
                             </div>
                             <div>
                               <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Payment</div>

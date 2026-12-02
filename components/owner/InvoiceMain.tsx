@@ -93,15 +93,37 @@ export default function InvoiceMain() {
             </tr>
           </thead>
           <tbody>
-            <tr className="border-b border-line">
-              <td className="py-3">
-                <span className="font-semibold text-ink">{product?.Name || order.productId}</span>
-                {[order.size, order.color].filter(Boolean).length > 0 && <span className="text-ink-soft"> — {[order.size, order.color].filter(Boolean).join(" · ")}</span>}
-              </td>
-              <td className="tnum py-3 text-right text-ink">{bdt(unitPrice)}</td>
-              <td className="tnum py-3 text-right text-ink">{order.qty}</td>
-              <td className="tnum py-3 text-right font-semibold text-ink">{bdt(itemsTotal)}</td>
-            </tr>
+            {order.items && order.items.length ? (
+              order.items.map((it, i) => (
+                <tr key={i} className="border-b border-line">
+                  <td className="py-3">
+                    <span className="font-semibold text-ink">{it.name}</span>
+                    {[it.size, it.color].filter(Boolean).length > 0 && <span className="text-ink-soft"> — {[it.size, it.color].filter(Boolean).join(" · ")}</span>}
+                  </td>
+                  <td className="tnum py-3 text-right text-ink">{bdt(it.price)}</td>
+                  <td className="tnum py-3 text-right text-ink">{it.qty}</td>
+                  <td className="tnum py-3 text-right font-semibold text-ink">{bdt(it.price * it.qty)}</td>
+                </tr>
+              ))
+            ) : (
+              <tr className="border-b border-line">
+                <td className="py-3">
+                  <span className="font-semibold text-ink">{product?.Name || order.productId}</span>
+                  {[order.size, order.color].filter(Boolean).length > 0 && <span className="text-ink-soft"> — {[order.size, order.color].filter(Boolean).join(" · ")}</span>}
+                </td>
+                <td className="tnum py-3 text-right text-ink">{bdt(unitPrice)}</td>
+                <td className="tnum py-3 text-right text-ink">{order.qty}</td>
+                <td className="tnum py-3 text-right font-semibold text-ink">{bdt(itemsTotal)}</td>
+              </tr>
+            )}
+            {order.discount ? (
+              <tr className="border-b border-line">
+                <td className="py-3 text-ink-soft">Discount</td>
+                <td />
+                <td />
+                <td className="tnum py-3 text-right text-ink">−{bdt(order.discount)}</td>
+              </tr>
+            ) : null}
             <tr className="border-b border-line">
               <td className="py-3 text-ink-soft">Delivery charge</td>
               <td />
@@ -119,7 +141,9 @@ export default function InvoiceMain() {
 
         <div className="mt-5 rounded-[10px] bg-mist px-4 py-3 text-[14px] print:bg-transparent print:px-0">
           {order.paid ? (
-            <span className="font-semibold text-good">Paid in full. Thank you!</span>
+            <span className="font-semibold text-good">Paid in full{order.paymentMethod ? ` by ${order.paymentMethod === "bkash" ? "bKash" : "cash"}` : ""}. Thank you!</span>
+          ) : order.source === "pos" ? (
+            <span className="text-ink"><strong>Payment due:</strong> <span className="tnum font-bold">{bdt(order.total)}</span> is still to be paid.</span>
           ) : (
             <span className="text-ink"><strong>Cash on delivery:</strong> please pay <span className="tnum font-bold">{bdt(order.total)}</span> to the delivery person.</span>
           )}

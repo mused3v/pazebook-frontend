@@ -240,6 +240,31 @@ export default function DashboardMain() {
             <span className="flex-none text-ink-faint" aria-hidden>→</span>
           </Link>
 
+          {/* Sell + Customers entries — the two desktop-pill screens
+              that mobile reaches from here */}
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Link href="/owner/pos" className="flex items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-3.5 transition-colors hover:bg-mist sm:px-6">
+              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-accent/10 text-accent">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5h12v17l-2-1.6-2 1.6-2-1.6L10 20.5l-2-1.6-2 1.6z" /><path d="M9 8.5h6M9 12h6" /></svg>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14.5px] font-bold text-navy-deep">Sell — point of sale</span>
+                <span className="block text-[13px] text-ink-soft">Counter and phone sales, basket and invoice.</span>
+              </span>
+              <span className="flex-none text-ink-faint" aria-hidden>→</span>
+            </Link>
+            <Link href="/owner/customers" className="flex items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-3.5 transition-colors hover:bg-mist sm:px-6">
+              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-accent/10 text-accent">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M3.5 19.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M16 5.5a3.5 3.5 0 0 1 0 6.5M17.5 15.3c1.7.6 2.7 1.9 3 4.2" /></svg>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14.5px] font-bold text-navy-deep">Your customers</span>
+                <span className="block text-[13px] text-ink-soft">Repeat buyers, top spenders, flagged phones.</span>
+              </span>
+              <span className="flex-none text-ink-faint" aria-hidden>→</span>
+            </Link>
+          </div>
+
           {/* Setup progress — only while setup is unfinished */}
           {!setupComplete && (
             <section className="mt-5 rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">

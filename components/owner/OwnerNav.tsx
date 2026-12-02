@@ -14,6 +14,21 @@ const TABS = [
   { href: "/owner/settings", label: "Settings" },
 ];
 
+/* Desktop gets two more pills — Sell (POS) and Customers (CRM). The
+   mobile bottom bar stays at seven thumb tabs; on phones those two
+   live as entry cards on the Dashboard, Products and Orders screens. */
+const DESKTOP_TABS = [
+  { href: "/owner", label: "Dashboard" },
+  { href: "/owner/chat", label: "Chat" },
+  { href: "/owner/orders", label: "Orders" },
+  { href: "/owner/products", label: "Products" },
+  { href: "/owner/pos", label: "Sell" },
+  { href: "/owner/customers", label: "Customers" },
+  { href: "/owner/activity", label: "Activity" },
+  { href: "/owner/setup", label: "Page setup" },
+  { href: "/owner/settings", label: "Settings" },
+];
+
 /* Small stroke icons for the mobile tab bar — drawn, not emoji. */
 const ICONS: Record<string, React.ReactNode> = {
   "/owner": (<><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></>),
@@ -46,7 +61,7 @@ export default function OwnerNav() {
       {/* Desktop / tablet bar */}
       <div className="mb-5 hidden items-center gap-2 sm:flex">
         <nav className="no-scrollbar flex min-w-0 gap-1 overflow-x-auto rounded-full border border-line bg-panel p-1" aria-label="Owner">
-          {TABS.map((t) => (
+          {DESKTOP_TABS.map((t) => (
             <Link
               key={t.href}
               href={t.href}

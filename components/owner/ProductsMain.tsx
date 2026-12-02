@@ -184,6 +184,7 @@ export default function ProductsMain() {
 
           {/* Add doors */}
           <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/owner/pos" className="rounded-full border border-accent bg-accent/10 px-3.5 py-1.5 text-[13px] font-bold text-navy-deep transition-colors hover:bg-mist">Sell — point of sale</Link>
             <Link href="/owner/chat" className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Add by photo — in Chat</Link>
             <Link href="/owner/setup" className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Paste a price list — Page setup</Link>
             <Link href="/owner/chat" className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Import from Facebook — in Chat</Link>
