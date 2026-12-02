@@ -211,6 +211,31 @@ export async function parseProductsText(id: string, text: string): Promise<{ dra
   });
 }
 
+export interface PStockMove {
+  id: string; pageId: string; productId: string; productName: string;
+  delta: number; after: number; reason: "sale" | "restore" | "adjust" | "set";
+  note?: string; orderId?: string; ts: string;
+}
+
+/** Adjust one product's stock (Products tab): delta (+5/−1) or setTo. */
+export async function adjustStock(id: string, productId: string, body: { delta?: number; setTo?: number; note?: string }): Promise<PProduct> {
+  const j = await api<{ product: PProduct }>(`/pages/${id}/products/${encodeURIComponent(productId)}/adjust`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  return j.product;
+}
+
+/** The stock-movement log for a Page, newest first. */
+export async function fetchStockMoves(id: string): Promise<PStockMove[]> {
+  try {
+    const j = await api<{ moves: PStockMove[] }>(`/pages/${id}/stock-moves`);
+    return j.moves;
+  } catch {
+    return [];
+  }
+}
+
 /** Owner chat (Phase 1): ask the gomostha about orders/sales/stock, or
  *  pull product drafts from the Page's own Facebook posts. Answers are
  *  computed from real store data on the backend — never invented. */
