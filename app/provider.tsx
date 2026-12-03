@@ -53,7 +53,7 @@ export default function Provider({ children }: Props) {
             />
             <div className="w-full h-dvh flex flex-col overflow-hidden bg-background text-ink transition-colors duration-200">
                 {!isShop && <Navbar />}
-                <main className="grow overflow-y-auto">{children}</main>
+                <main className="grow overflow-y-auto overflow-x-clip">{children}</main>
             </div>
 
         </ThemeProvider>

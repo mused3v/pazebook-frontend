@@ -38,7 +38,7 @@ const ACCENT_SWATCHES = [
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-mist p-1">
+    <div className="no-scrollbar flex min-w-0 max-w-full gap-1 overflow-x-auto rounded-full bg-mist p-1">
       {options.map((o) => (
         <button key={o.v} type="button" onClick={() => onChange(o.v)} className={`flex-none whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${value === o.v ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
           {o.label}
@@ -254,15 +254,15 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-[14px] font-semibold text-ink">Hero style</span>
-              <span className="ml-auto"><Seg value={f.shopHeroStyle} options={[{ v: "cover", label: "Cover band" }, { v: "clean", label: "Clean" }]} onChange={(v) => set("shopHeroStyle", v)} /></span>
+              <span className="ml-auto min-w-0 max-w-full"><Seg value={f.shopHeroStyle} options={[{ v: "cover", label: "Cover band" }, { v: "clean", label: "Clean" }]} onChange={(v) => set("shopHeroStyle", v)} /></span>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-[14px] font-semibold text-ink">Product card style</span>
-              <span className="ml-auto"><Seg value={f.shopCardStyle} options={[{ v: "soft", label: "Soft" }, { v: "sharp", label: "Sharp" }, { v: "minimal", label: "Minimal" }, { v: "bazaar", label: "Bazaar list" }]} onChange={(v) => set("shopCardStyle", v)} /></span>
+              <span className="ml-auto min-w-0 max-w-full"><Seg value={f.shopCardStyle} options={[{ v: "soft", label: "Soft" }, { v: "sharp", label: "Sharp" }, { v: "minimal", label: "Minimal" }, { v: "bazaar", label: "Bazaar list" }]} onChange={(v) => set("shopCardStyle", v)} /></span>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-[14px] font-semibold text-ink">Product photo shape</span>
-              <span className="ml-auto"><Seg value={f.shopPhotoShape} options={[{ v: "portrait", label: "Portrait" }, { v: "square", label: "Square" }]} onChange={(v) => set("shopPhotoShape", v)} /></span>
+              <span className="ml-auto min-w-0 max-w-full"><Seg value={f.shopPhotoShape} options={[{ v: "portrait", label: "Portrait" }, { v: "square", label: "Square" }]} onChange={(v) => set("shopPhotoShape", v)} /></span>
             </div>
             <p className="text-[12.5px] text-ink-faint">Some trades dress their own cards — clothes always use tall photos, grocery always uses list cards — whatever you pick here.</p>
           </div>

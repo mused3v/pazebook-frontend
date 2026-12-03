@@ -139,7 +139,7 @@ export default function SellMain() {
           </div>
         </section>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
+        <div className="grid gap-5 [&>*]:min-w-0 lg:grid-cols-[1fr_380px]">
           {/* Product grid */}
           <section>
             <input
@@ -191,8 +191,8 @@ export default function SellMain() {
             ) : (
               <div className="divide-y divide-line">
                 {basket.map((l) => (
-                  <div key={l.product.ID} className="flex items-center gap-2 px-4 py-2.5 sm:px-5">
-                    <div className="min-w-0 flex-1">
+                  <div key={l.product.ID} className="flex min-w-0 items-center gap-2 px-4 py-2.5 sm:px-5">
+                    <div className="min-w-0 flex-1 overflow-hidden">
                       <div className="truncate text-[13.5px] font-semibold text-ink">{l.product.Name}</div>
                       <div className="tnum text-[12px] text-ink-faint">{tk(l.product.Price)} each</div>
                     </div>
@@ -209,10 +209,10 @@ export default function SellMain() {
 
             <div className="space-y-2 border-t border-line px-4 py-3.5 sm:px-5">
               <div className="grid grid-cols-2 gap-2">
-                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer name (optional)" className="rounded-lg border border-line bg-background px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[13.5px]" />
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone (optional)" inputMode="tel" className="rounded-lg border border-line bg-background px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[13.5px]" />
-                <input value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="Discount ৳ (optional)" inputMode="numeric" className="rounded-lg border border-line bg-background px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[13.5px]" />
-                <input value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="Delivery ৳ (optional)" inputMode="numeric" className="rounded-lg border border-line bg-background px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[13.5px]" />
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer name (optional)" className="min-w-0 rounded-lg border border-line bg-background px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[13.5px]" />
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone (optional)" inputMode="tel" className="min-w-0 rounded-lg border border-line bg-background px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[13.5px]" />
+                <input value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="Discount ৳ (optional)" inputMode="numeric" className="min-w-0 rounded-lg border border-line bg-background px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[13.5px]" />
+                <input value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="Delivery ৳ (optional)" inputMode="numeric" className="min-w-0 rounded-lg border border-line bg-background px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[13.5px]" />
               </div>
               <div className="flex rounded-full border border-line p-1" role="group" aria-label="Payment">
                 {(["cash", "bkash", "due"] as const).map((m) => (

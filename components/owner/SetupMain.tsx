@@ -54,7 +54,7 @@ const labelCls = "mb-1.5 block text-[12.5px] font-semibold text-ink-soft";
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-mist p-1">
+    <div className="no-scrollbar flex min-w-0 max-w-full gap-1 overflow-x-auto rounded-full bg-mist p-1">
       {options.map((o) => (
         <button key={o.v} type="button" onClick={() => onChange(o.v)} className={`flex-none whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${value === o.v ? "bg-panel text-ink" : "text-ink-soft hover:text-ink"}`}>
           {o.label}
@@ -363,7 +363,7 @@ export default function SetupMain() {
             </div>
           )}
 
-          <div className="mt-5 grid gap-5 lg:grid-cols-[220px_1fr]">
+          <div className="mt-5 grid gap-5 [&>*]:min-w-0 lg:grid-cols-[220px_1fr]">
             {/* Step rail */}
             <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0" aria-label="Setup steps">
               {STEPS.map((s, i) => (
@@ -575,7 +575,7 @@ export default function SetupMain() {
                   {/* Offers & rules */}
                   <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Offers &amp; rules</h3>
                   <div className="mt-2 space-y-4">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <Toggle on={cfg.discountAllowed} label="Discounts allowed" onClick={() => setC("discountAllowed", !cfg.discountAllowed)} />
                       <span className="text-[14px] font-semibold text-ink">The agent may offer discounts</span>
                       {cfg.discountAllowed && (
@@ -586,7 +586,7 @@ export default function SetupMain() {
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[14px] font-semibold text-ink">When a customer bargains</span>
-                      <span className="ml-auto"><Seg value={cfg.negotiationStyle || "fixed"} options={[{ v: "fixed", label: "Price is fixed" }, { v: "flexible", label: "Can come down a little" }]} onChange={(v) => setC("negotiationStyle", v)} /></span>
+                      <span className="ml-auto min-w-0 max-w-full"><Seg value={cfg.negotiationStyle || "fixed"} options={[{ v: "fixed", label: "Price is fixed" }, { v: "flexible", label: "Can come down a little" }]} onChange={(v) => setC("negotiationStyle", v)} /></span>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div><label className={labelCls}>Free delivery above (BDT, 0 = never)</label><input type="number" min={0} value={cfg.freeDeliveryAbove || 0} onChange={(e) => setC("freeDeliveryAbove", Number(e.target.value) || 0)} className={`${inputCls} tnum`} /></div>
@@ -601,7 +601,7 @@ export default function SetupMain() {
                       <input value={(cfg.guardrailTopics || []).join(", ")} onChange={(e) => setC("guardrailTopics", e.target.value.split(",").map((w) => w.trim()).filter(Boolean))} className={inputCls} placeholder="e.g. politics, competitor names" />
                       <p className="mt-1 text-[12.5px] text-ink-faint">If a customer brings one of these up, the agent does not argue — it hands the chat to you at once.</p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <Toggle on={Boolean(cfg.upsell)} label="Suggest one more item" onClick={() => setC("upsell", !cfg.upsell)} />
                       <span className="text-[14px] font-semibold text-ink">Agent may suggest one more item before checkout</span>
                     </div>
@@ -690,23 +690,23 @@ export default function SetupMain() {
                   <div className="mt-2 space-y-4">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[14px] font-semibold text-ink">Tone</span>
-                      <span className="ml-auto"><Seg value={cfg.tone} options={[{ v: "friendly", label: "Friendly" }, { v: "formal", label: "Formal" }, { v: "short", label: "Short" }]} onChange={(v) => setC("tone", v)} /></span>
+                      <span className="ml-auto min-w-0 max-w-full"><Seg value={cfg.tone} options={[{ v: "friendly", label: "Friendly" }, { v: "formal", label: "Formal" }, { v: "short", label: "Short" }]} onChange={(v) => setC("tone", v)} /></span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[14px] font-semibold text-ink">Reply length</span>
-                      <span className="ml-auto"><Seg value={cfg.replyLength || "balanced"} options={[{ v: "short", label: "Short" }, { v: "balanced", label: "Balanced" }, { v: "detailed", label: "Detailed" }]} onChange={(v) => setC("replyLength", v)} /></span>
+                      <span className="ml-auto min-w-0 max-w-full"><Seg value={cfg.replyLength || "balanced"} options={[{ v: "short", label: "Short" }, { v: "balanced", label: "Balanced" }, { v: "detailed", label: "Detailed" }]} onChange={(v) => setC("replyLength", v)} /></span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[14px] font-semibold text-ink">When the agent does not know</span>
-                      <span className="ml-auto"><Seg value={cfg.fallbackMode || "knowledge-only"} options={[{ v: "knowledge-only", label: "Only what I taught" }, { v: "best-effort", label: "Try its best" }]} onChange={(v) => setC("fallbackMode", v)} /></span>
+                      <span className="ml-auto min-w-0 max-w-full"><Seg value={cfg.fallbackMode || "knowledge-only"} options={[{ v: "knowledge-only", label: "Only what I taught" }, { v: "best-effort", label: "Try its best" }]} onChange={(v) => setC("fallbackMode", v)} /></span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[14px] font-semibold text-ink">After hours</span>
-                      <span className="ml-auto"><Seg value={cfg.afterHoursMode || "agent"} options={[{ v: "agent", label: "Agent keeps working" }, { v: "collect", label: "Take the message" }, { v: "notice", label: "Send closed notice" }]} onChange={(v) => setC("afterHoursMode", v)} /></span>
+                      <span className="ml-auto min-w-0 max-w-full"><Seg value={cfg.afterHoursMode || "agent"} options={[{ v: "agent", label: "Agent keeps working" }, { v: "collect", label: "Take the message" }, { v: "notice", label: "Send closed notice" }]} onChange={(v) => setC("afterHoursMode", v)} /></span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[14px] font-semibold text-ink">When the agent replies</span>
-                      <span className="ml-auto"><Seg value={cfg.replyMode || "always"} options={[{ v: "always", label: "Always" }, { v: "after-hours", label: "After-hours only" }, { v: "first-reply", label: "First reply only" }]} onChange={(v) => setC("replyMode", v)} /></span>
+                      <span className="ml-auto min-w-0 max-w-full"><Seg value={cfg.replyMode || "always"} options={[{ v: "always", label: "Always" }, { v: "after-hours", label: "After-hours only" }, { v: "first-reply", label: "First reply only" }]} onChange={(v) => setC("replyMode", v)} /></span>
                     </div>
                     <p className="-mt-1 text-[12.5px] leading-relaxed text-ink-faint">After-hours only: while your shop is open, your team answers and the agent stays silent. First reply only: the agent greets each customer once, then your team continues. A customer in the middle of an order is never cut off.</p>
                     <div>
@@ -714,7 +714,7 @@ export default function SetupMain() {
                       <input value={(cfg.holidays || []).join(", ")} onChange={(e) => setC("holidays", e.target.value.split(",").map((w) => w.trim()).filter(Boolean))} className={`${inputCls} tnum`} placeholder="2026-12-25, 2027-03-26" />
                       <p className="mt-1 text-[12.5px] text-ink-faint">On these dates the shop counts as closed all day, whatever the hours say. Use year-month-day.</p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <Toggle on={Boolean(cfg.emojiUse)} label="Use emoji" onClick={() => setC("emojiUse", !cfg.emojiUse)} />
                       <span className="text-[14px] font-semibold text-ink">Agent may use a little emoji</span>
                     </div>
