@@ -94,7 +94,7 @@ function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photoShape, 
         <span className="rounded-full bg-mist px-2 py-1 text-[9px] font-semibold text-ink-soft">Inside Dhaka ৳60</span>
         <span className="rounded-full bg-mist px-2 py-1 text-[9px] font-semibold text-ink-soft">Cash on delivery</span>
       </div>
-      {type === "grocery" ? (
+      {type === "grocery" || cardStyle === "bazaar" ? (
         <div className="space-y-2.5 px-3 py-3">
           {items.map((p) => (
             <div key={p.ID} className="relative flex gap-2.5 rounded-[12px] bg-panel p-2.5 ring-1 ring-line">
@@ -693,7 +693,7 @@ export default function SetupMain() {
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[14px] font-semibold text-ink">Product card style</span>
-                      <span className="ml-auto"><Seg value={cfg.shopCardStyle || "soft"} options={[{ v: "soft", label: "Soft" }, { v: "sharp", label: "Sharp" }, { v: "minimal", label: "Minimal" }]} onChange={(v) => setC("shopCardStyle", v)} /></span>
+                      <span className="ml-auto"><Seg value={cfg.shopCardStyle || "soft"} options={[{ v: "soft", label: "Soft" }, { v: "sharp", label: "Sharp" }, { v: "minimal", label: "Minimal" }, { v: "bazaar", label: "Bazaar list" }]} onChange={(v) => setC("shopCardStyle", v)} /></span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[14px] font-semibold text-ink">Product photo shape</span>
@@ -922,7 +922,7 @@ export default function SetupMain() {
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                           <span className="text-[14px] font-semibold text-ink">Product card style</span>
-                          <span className="ml-auto"><Seg value={cfg.shopCardStyle || "soft"} options={[{ v: "soft", label: "Soft" }, { v: "sharp", label: "Sharp" }, { v: "minimal", label: "Minimal" }]} onChange={(v) => setC("shopCardStyle", v)} /></span>
+                          <span className="ml-auto"><Seg value={cfg.shopCardStyle || "soft"} options={[{ v: "soft", label: "Soft" }, { v: "sharp", label: "Sharp" }, { v: "minimal", label: "Minimal" }, { v: "bazaar", label: "Bazaar list" }]} onChange={(v) => setC("shopCardStyle", v)} /></span>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                           <span className="text-[14px] font-semibold text-ink">Product photo shape</span>

@@ -195,6 +195,7 @@ export default function ShopMain({ slug }: { slug: string }) {
   /* Trade templates: each kind of shop presents its goods its own way */
   const shopType = shop.type || "general";
   const isGrocery = shopType === "grocery";
+  const useList = isGrocery || cardStyle === "bazaar"; // bazaar list cards: grocery always, any shop by choice
   const centered = shopType === "fashion" || shopType === "beauty";
   const effCardStyle = shopType === "craft" ? "sharp" : shopType === "beauty" ? "soft" : cardStyle;
   const effPhotoShape = shopType === "fashion" || shopType === "beauty" ? "portrait" : shopType === "craft" || shopType === "plants" ? "square" : photoShape;
@@ -330,7 +331,7 @@ export default function ShopMain({ slug }: { slug: string }) {
       )}
 
       {/* RETAIL catalogue — the layout follows the shop's trade */}
-      {mode === "retail" && isGrocery && (
+      {mode === "retail" && useList && (
         <section className="mt-8" aria-label="Products">
           <div className="max-w-[440px]">
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products…" aria-label="Search products" className={inputCls} />
@@ -375,7 +376,7 @@ export default function ShopMain({ slug }: { slug: string }) {
           </div>
         </section>
       )}
-      {mode === "retail" && !isGrocery && (
+      {mode === "retail" && !useList && (
         <section className={`mt-8 grid sm:grid-cols-2 lg:grid-cols-3 ${shopType === "plants" ? "gap-6" : "gap-5"}`} aria-label="Products">
           {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
           {products.map((p) => {

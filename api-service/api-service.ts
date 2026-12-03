@@ -69,7 +69,7 @@ export interface PPageConfig {
   shopCover?: string;
   shopAccent?: "navy" | "emerald" | "rose" | "amber" | "violet";
   shopHeroStyle?: "cover" | "clean";
-  shopCardStyle?: "soft" | "sharp" | "minimal";
+  shopCardStyle?: "soft" | "sharp" | "minimal" | "bazaar";
   shopPhotoShape?: "portrait" | "square";
   shopType?: "general" | "fashion" | "grocery" | "beauty" | "plants" | "craft";
 }
