@@ -3,6 +3,7 @@ const SECTIONS: { h: string; body: string[] }[] = [
     h: "What Gomostha is",
     body: [
       "Gomostha is an AI assistant for Facebook Page owners. It replies to a Page's customers, helps take orders, and reports to the owner, using the information the owner teaches it. Gomostha is in early access, and features may change as it grows.",
+      "The Gomostha service is operated by Arif Store, a business registered in Chattogram, Bangladesh.",
     ],
   },
   {
@@ -60,7 +61,7 @@ export default function TermsMain() {
           <h1 className="mt-1 text-[30px] font-extrabold tracking-tight text-navy-deep sm:text-[34px]">Terms of Service</h1>
           <p className="mt-2 max-w-[560px] text-[14.5px] leading-relaxed text-ink-soft">
             The simple agreement between Gomostha and the Page owners who use it.
-            Last updated 1 December 2026.
+            Last updated 3 December 2026.
           </p>
         </div>
         <div className="mt-4 divide-y divide-line border-t border-line pb-2">
