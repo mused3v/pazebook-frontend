@@ -1,21 +1,25 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-/* Subdomain routing (owner's domain architecture, 2026-12-03).
-   One app, three kinds of address — decided by the name the visitor
-   used, before any page renders:
+/* Subdomain routing (owner's domain architecture, settled 2026-12-03).
+   This project is the PRODUCT. The names attached to it:
 
-     gomostha.com / www.gomostha.com   → the agency platform site
-     app.gomostha.com                  → the Page Agent product
-                                         (its root is the owner home)
+     app.gomostha.com                  → this whole project, exactly
+                                         as-is (its landing page at
+                                         the root, the owner app,
+                                         apply, pricing, shops)
      <page>.gomostha.com               → that Page owner's public
                                          shop (e.g. taagdoom.…)
+
+   gomostha.com + www belong to a SEPARATE landing-page project
+   (the agency site, built later) — they are never attached here,
+   and requests for them never reach this code.
 
    Every other host — the vercel.app address, localhost — passes
    through untouched, so this file changes nothing until the DNS
    records exist. Shop hosts never rewrite /api (the BFF must reach
-   the backend) or static files. Reserved names can never become a
-   shop: they fall through to the normal site. */
+   the backend) or static files. Reserved names (app included) can
+   never become a shop: they fall through to the normal site. */
 
 const ROOT = "gomostha.com";
 
@@ -43,17 +47,8 @@ export function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  /* app.gomostha.com — the product. Its front door is the owner home;
-     every other path (login, apply, pricing, legal) serves as-is. */
-  if (sub === "app") {
-    if (pathname === "/") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/owner";
-      return NextResponse.rewrite(url);
-    }
-    return NextResponse.next();
-  }
-
+  /* Reserved names — app above all — serve this project untouched.
+     app.gomostha.com IS the product's home, landing page and all. */
   if (RESERVED.has(sub)) return NextResponse.next();
 
   /* <page>.gomostha.com — a shop host. The shop is one page; every
