@@ -185,16 +185,16 @@ export default function ProductsMain() {
           {/* Add doors */}
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href="/owner/pos" className="rounded-full border border-accent bg-accent/10 px-3.5 py-1.5 text-[13px] font-bold text-navy-deep transition-colors hover:bg-mist">Sell — point of sale</Link>
-            <Link href="/owner/chat" className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Add by photo — in Chat</Link>
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("gomostha-ai:open"))} className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Add by photo — gomostha ai</button>
             <Link href="/owner/setup" className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Paste a price list — Page setup</Link>
-            <Link href="/owner/chat" className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Import from Facebook — in Chat</Link>
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("gomostha-ai:open"))} className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Import from Facebook — gomostha ai</button>
           </div>
 
           {/* Catalogue */}
           <section className="mt-5 overflow-hidden rounded-2xl border border-line bg-panel">
             {products.length === 0 ? (
               <p className="px-4 py-8 text-center text-[14px] leading-relaxed text-ink-soft sm:px-6">
-                No products yet. The easiest doors are above — send a photo in Chat, paste your price list, or import from your Page posts.
+                No products yet. The easiest doors are above — send a photo to gomostha ai, paste your price list, or import from your Page posts.
               </p>
             ) : (
               <div className="divide-y divide-line">

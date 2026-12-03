@@ -41,3 +41,7 @@ package-lock.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local agent tooling (never pushed)
+.agent/
+.agents/

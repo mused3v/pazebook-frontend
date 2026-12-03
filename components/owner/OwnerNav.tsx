@@ -3,10 +3,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { clearSession, getSessionUser } from "@/api-service/interceptor";
 import { useEffect, useState } from "react";
+import GomosthaAi from "./GomosthaAi";
 
 const TABS = [
   { href: "/owner", label: "Dashboard" },
-  { href: "/owner/chat", label: "Chat" },
   { href: "/owner/orders", label: "Orders" },
   { href: "/owner/products", label: "Products" },
   { href: "/owner/activity", label: "Activity" },
@@ -15,11 +15,10 @@ const TABS = [
 ];
 
 /* Desktop gets two more pills — Sell (POS) and Customers (CRM). The
-   mobile bottom bar stays at seven thumb tabs; on phones those two
+   mobile bottom bar stays at six thumb tabs; on phones those two
    live as entry cards on the Dashboard, Products and Orders screens. */
 const DESKTOP_TABS = [
   { href: "/owner", label: "Dashboard" },
-  { href: "/owner/chat", label: "Chat" },
   { href: "/owner/orders", label: "Orders" },
   { href: "/owner/products", label: "Products" },
   { href: "/owner/pos", label: "Sell" },
@@ -32,7 +31,6 @@ const DESKTOP_TABS = [
 /* Small stroke icons for the mobile tab bar — drawn, not emoji. */
 const ICONS: Record<string, React.ReactNode> = {
   "/owner": (<><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></>),
-  "/owner/chat": (<><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.3 0-2.6-.3-3.7-.8L3.5 20.5l1.3-5.3A8.5 8.5 0 1 1 21 11.5z" /><path d="M8 10.5h8M8 13.5h5" /></>),
   "/owner/orders": (<><path d="M6 3.5h12v17l-2-1.6-2 1.6-2-1.6L10 20.5l-2-1.6-2 1.6z" /><path d="M9 8.5h6M9 12h6" /></>),
   "/owner/products": (<><path d="M21 8.5v7a2 2 0 0 1-1 1.73l-7 4a2 2 0 0 1-2 0l-7-4A2 2 0 0 1 3 15.5v-7a2 2 0 0 1 1-1.73l7-4a2 2 0 0 1 2 0l7 4a2 2 0 0 1 1 1.73z" /><path d="m3.3 8.3 8.7 4.9 8.7-4.9M12 22V13" /></>),
   "/owner/activity": (<path d="M3 12h4l2.5-6 4 12 2.5-6h5" />),
@@ -93,7 +91,7 @@ export default function OwnerNav() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
         aria-label="Owner"
       >
-        <div className="grid grid-cols-7">
+        <div className="grid grid-cols-6">
           {TABS.map((t) => {
             const active = pathname === t.href;
             return (
@@ -116,6 +114,10 @@ export default function OwnerNav() {
           })}
         </div>
       </nav>
+
+      {/* The gomostha ai overlay rides on every owner screen (it is
+          mounted here because OwnerNav is). No Chat tab any more. */}
+      <GomosthaAi />
     </>
   );
 }
