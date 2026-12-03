@@ -18,6 +18,8 @@ export interface PProduct {
   WholesalePrice?: number;
   MOQ?: number;
   WholesaleNote?: string;
+  /** This product's own shop card background (preset key); absent = shop-wide. */
+  CardBg?: string;
 }
 
 export interface PPageConfig {
@@ -72,6 +74,10 @@ export interface PPageConfig {
   shopCardStyle?: "soft" | "sharp" | "minimal" | "bazaar";
   shopPhotoShape?: "portrait" | "square";
   shopType?: "general" | "fashion" | "grocery" | "beauty" | "plants" | "craft";
+  /* Shop extras (2026-12-03) — hero slider photos, offer tags, card colours */
+  shopHeroImages?: string[];
+  shopOffers?: string[];
+  shopCardBg?: string;
 }
 
 export interface PExample {
@@ -405,6 +411,9 @@ export interface PShopInfo {
   cardStyle?: string;
   photoShape?: string;
   type?: string;
+  heroImages?: string[];
+  offers?: string[];
+  cardBg?: string;
 }
 
 export interface PWholesaleTerms {

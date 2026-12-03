@@ -11,7 +11,7 @@
  * Wholesale: the same products behind the owner's invitation code —
  * prices arrive from the server only after the code unlocks.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { ApiError } from "@/api-service/interceptor";
 import {
@@ -22,6 +22,7 @@ import {
   type PShopInfo,
   type PWholesaleTerms,
 } from "@/api-service/api-service";
+import { CARD_BG_HEX } from "./card-bg";
 
 const bdt = (n: number) => `৳${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -106,6 +107,13 @@ export default function ShopMain({ slug }: { slug: string }) {
   const [placing, setPlacing] = useState(false);
   const [done, setDone] = useState<{ orderId: string; total: number } | null>(null);
   const [query, setQuery] = useState("");
+  /* Hero slider (owner, 2026-12-03): with 2+ hero photos the hero is a
+     swipeable slider that also moves by itself every 4.5s, until the
+     visitor touches it — then it stays in their hands. */
+  const heroTrack = useRef<HTMLDivElement | null>(null);
+  const heroIdxRef = useRef(0);
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [heroTouched, setHeroTouched] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -126,6 +134,26 @@ export default function ShopMain({ slug }: { slug: string }) {
     if (shop.freeDeliveryAbove > 0 && sub >= shop.freeDeliveryAbove) return 0;
     return form.area === "outside" ? shop.deliveryOutside : shop.deliveryInside;
   }, [shop, draft, form.area]);
+
+  /* Hero photos + card colours live ABOVE the early returns below —
+     hooks must run in the same order on every render (shop is null
+     on the first paint). */
+  const heroImages = !shop ? [] : shop.heroImages && shop.heroImages.length ? shop.heroImages : shop.cover ? [shop.cover] : [];
+  const cardHex = (p: PProduct) => CARD_BG_HEX[p.CardBg || shop?.cardBg || ""] as string | undefined;
+  const heroGo = (i: number) => {
+    const t = heroTrack.current;
+    if (!t) return;
+    const n = heroImages.length || 1;
+    const idx = ((i % n) + n) % n;
+    t.scrollTo({ left: idx * t.clientWidth, behavior: "smooth" });
+  };
+  useEffect(() => {
+    if (heroImages.length < 2 || heroTouched) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => heroGo(heroIdxRef.current + 1), 4500);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heroImages.length, heroTouched]);
 
   async function onUnlock() {
     if (!code.trim()) return;
@@ -203,18 +231,44 @@ export default function ShopMain({ slug }: { slug: string }) {
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-10 sm:px-6" style={{ "--acc": acc.base, "--acc-deep": acc.deep } as React.CSSProperties}>
-      {/* Shop hero — the owner's chosen style */}
-      {heroStyle === "cover" ? (
+      {/* Shop hero — photos make a slider; otherwise the owner's chosen style */}
+      {heroImages.length > 0 ? (
         <header className="relative overflow-hidden rounded-[24px] bg-[var(--acc-deep)]">
-          {shop.cover ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={shop.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-black/5" />
-            </>
-          ) : (
-            <div className="absolute inset-0" style={{ background: `linear-gradient(125deg, ${acc.deep} 0%, ${acc.base} 92%)` }} />
+          <div
+            ref={heroTrack}
+            className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
+            onScroll={(e) => {
+              const t = e.currentTarget;
+              const i = Math.round(t.scrollLeft / Math.max(1, t.clientWidth));
+              heroIdxRef.current = i;
+              setHeroIdx(i);
+            }}
+            onPointerDown={() => setHeroTouched(true)}
+            onTouchStart={() => setHeroTouched(true)}
+            aria-label={`${shop.name} photos`}
+          >
+            {heroImages.map((u, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={i} src={u} alt="" className="h-[290px] w-full flex-none snap-center object-cover sm:h-[340px]" loading={i === 0 ? "eager" : "lazy"} />
+            ))}
+          </div>
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/5" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 px-5 pb-6 sm:px-7">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">Shop</p>
+            <h1 className="mt-1.5 text-[30px] font-black leading-tight tracking-[-0.02em] text-white sm:text-[36px]">{shop.name}</h1>
+            {heroLine && <p className="mt-1.5 max-w-[56ch] text-[15px] leading-relaxed text-white/85">{heroLine}</p>}
+          </div>
+          {heroImages.length > 1 && (
+            <div className="absolute bottom-3 right-5 flex gap-1.5 sm:right-7">
+              {heroImages.map((_, i) => (
+                <button key={i} type="button" aria-label={`Hero photo ${i + 1}`} onClick={() => { setHeroTouched(true); heroGo(i); }} className={`h-1.5 rounded-full transition-all ${i === heroIdx ? "w-5 bg-white" : "w-1.5 bg-white/50"}`} />
+              ))}
+            </div>
           )}
+        </header>
+      ) : heroStyle === "cover" ? (
+        <header className="relative overflow-hidden rounded-[24px] bg-[var(--acc-deep)]">
+          <div className="absolute inset-0" style={{ background: `linear-gradient(125deg, ${acc.deep} 0%, ${acc.base} 92%)` }} />
           <div className="relative px-5 pb-6 pt-16 sm:px-7 sm:pt-24">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">Shop</p>
             <h1 className="mt-1.5 text-[30px] font-black leading-tight tracking-[-0.02em] text-white sm:text-[36px]">{shop.name}</h1>
@@ -230,6 +284,24 @@ export default function ShopMain({ slug }: { slug: string }) {
             <p className="mt-1 max-w-[62ch] text-[14px] leading-relaxed text-ink-faint">{shop.description}</p>
           )}
         </header>
+      )}
+
+      {/* Offer tags — the owner's own offers, as their own section */}
+      {shop.offers && shop.offers.length > 0 && (
+        <section className="mt-4 rounded-[18px] px-5 py-4" style={{ background: `color-mix(in srgb, ${acc.base} 10%, transparent)` }} aria-label="Offers">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: acc.base }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12.6 2.9 21 11.3a2 2 0 0 1 0 2.8l-6.9 6.9a2 2 0 0 1-2.8 0L2.9 12.6A2 2 0 0 1 2.3 11.2V4.5a2 2 0 0 1 2-2h6.7a2 2 0 0 1 1.6.4z" /><circle cx="7.5" cy="7.5" r="1" fill="currentColor" /></svg>
+            Offers
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            {shop.offers.map((o, i) => (
+              <li key={i} className="flex items-baseline gap-2 text-[14.5px] font-bold leading-snug text-ink">
+                <span className="h-1.5 w-1.5 flex-none translate-y-[-2px] rounded-full" style={{ background: acc.base }} aria-hidden />
+                {o}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {/* Delivery facts — gentle chips */}
@@ -344,7 +416,7 @@ export default function ShopMain({ slug }: { slug: string }) {
               const cue = stockCue(p);
               const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
               return (
-                <article key={p.ID} className="group relative flex gap-4 rounded-[18px] bg-panel p-3.5 shadow-[0_8px_30px_rgba(2,12,36,0.08)] ring-1 ring-line">
+                <article key={p.ID} className={`group relative flex gap-4 rounded-[18px] bg-panel p-3.5 shadow-[0_8px_30px_rgba(2,12,36,0.08)] ring-1 ring-line ${cardHex(p) ? "card-on-light" : ""}`} style={{ backgroundColor: cardHex(p) }}>
                   {saving > 0 && (
                     <span className="absolute -right-2 -top-2 z-10 flex h-12 w-12 rotate-[8deg] items-center justify-center rounded-full bg-[#d92b2b] text-center text-[9.5px] font-black leading-[1.05] text-white shadow-md">
                       Save<br />{bdt(saving)}
@@ -383,7 +455,7 @@ export default function ShopMain({ slug }: { slug: string }) {
             const cue = stockCue(p);
             const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
             return (
-              <article key={p.ID} className={`group ${cardShell(effCardStyle, shopType)}`}>
+              <article key={p.ID} className={`group ${cardShell(effCardStyle, shopType)} ${cardHex(p) ? "card-on-light" : ""} ${cardHex(p) && effCardStyle === "minimal" ? "rounded-[18px]" : ""}`} style={{ backgroundColor: cardHex(p) }}>
                 <Photo p={p} shape={effPhotoShape} rounded={effCardStyle === "minimal" ? "rounded-[18px]" : ""} />
                 <div className={`${cardBody(effCardStyle)} ${centered ? "text-center" : ""}`}>
                   <h2 className="text-[16px] font-bold leading-snug text-ink">{p.Name}</h2>
@@ -436,7 +508,7 @@ export default function ShopMain({ slug }: { slug: string }) {
                 {wsProducts.map((p) => {
                   const cue = stockCue(p);
                   return (
-                    <article key={p.ID} className={`group ${cardShell(cardStyle)}`}>
+                    <article key={p.ID} className={`group ${cardShell(cardStyle)} ${cardHex(p) ? "card-on-light" : ""} ${cardHex(p) && cardStyle === "minimal" ? "rounded-[18px]" : ""}`} style={{ backgroundColor: cardHex(p) }}>
                       <Photo p={p} shape={photoShape} rounded={cardStyle === "minimal" ? "rounded-[18px]" : ""} />
                       <div className={cardBody(cardStyle)}>
                         <h2 className="text-[16px] font-bold leading-snug text-ink">{p.Name}</h2>

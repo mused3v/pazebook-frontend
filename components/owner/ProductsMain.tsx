@@ -6,6 +6,7 @@ import {
   adjustStock, fetchPages, fetchStockMoves, patchPageConfig,
   type PPage, type PProduct, type PStockMove,
 } from "@/api-service/api-service";
+import { CARD_BG_OPTIONS } from "@/components/shop/card-bg";
 import { ApiError, clearSession } from "@/api-service/interceptor";
 import OwnerNav from "./OwnerNav";
 
@@ -41,7 +42,7 @@ export default function ProductsMain() {
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   const [delConfirm, setDelConfirm] = useState(false);
-  const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string } | null>(null);
+  const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string; CardBg: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -97,6 +98,7 @@ export default function ProductsMain() {
     setEdit({
       Name: p.Name, Price: String(p.Price), OldPrice: p.OldPrice ? String(p.OldPrice) : "",
       Size: p.Size || "", Color: p.Color || "", setTo: String(p.Stock), note: "",
+      CardBg: p.CardBg || "default",
     });
   }
 
@@ -120,6 +122,7 @@ export default function ProductsMain() {
         ...current, Name: name, Price: price,
         ...(old > price ? { OldPrice: old } : { OldPrice: undefined }),
         Size: edit.Size.trim(), Color: edit.Color.trim(),
+        ...(edit.CardBg && edit.CardBg !== "default" ? { CardBg: edit.CardBg } : { CardBg: undefined }),
       };
       const merged = page.products.map((x) => (x.ID === p.ID ? edited : x));
       const updated = await patchPageConfig(page.id, { products: merged });
@@ -282,6 +285,22 @@ export default function ProductsMain() {
                           <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Why is stock changing? (optional — written in the log)</span>
                           <input value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} placeholder="e.g. New stock from supplier, 2 damaged" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
                         </label>
+                        <div className="mt-2.5">
+                          <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Card background on the shop (this product only)</span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {CARD_BG_OPTIONS.map((o) => {
+                              const on = edit.CardBg === o.key;
+                              return (
+                                <button key={o.key} type="button" aria-pressed={on} title={o.key === "default" ? "Use the shop-wide colour" : o.name} onClick={() => setEdit({ ...edit, CardBg: o.key })}
+                                  className="flex h-8 items-center justify-center gap-1 rounded-full border border-line px-2 text-[10.5px] font-bold text-ink-soft transition hover:scale-105"
+                                  style={{ background: o.hex || "var(--panel)", boxShadow: on ? "0 0 0 2px var(--mist), 0 0 0 4px var(--accent)" : undefined, minWidth: o.key === "default" ? undefined : 32 }}>
+                                  {o.key === "default" ? "Shop default" : ""}
+                                </button>
+                              );
+                            })}
+                            <span className="ml-1 text-[12px] font-semibold text-ink-soft">{edit.CardBg === "default" ? "Shop default" : CARD_BG_OPTIONS.find((o) => o.key === edit.CardBg)?.name}</span>
+                          </div>
+                        </div>
                         <div className="mt-3 flex flex-wrap items-center gap-3">
                           <button type="button" disabled={busy} onClick={() => saveEditor(p)} className="rounded-lg bg-accent px-4 py-2 text-[13.5px] font-bold text-accent-ink disabled:opacity-50">Save changes</button>
                           {delConfirm ? (

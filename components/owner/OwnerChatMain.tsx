@@ -40,7 +40,7 @@ function compressImage(file: File): Promise<string> {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
@@ -48,7 +48,7 @@ function compressImage(file: File): Promise<string> {
       if (!ctx) { URL.revokeObjectURL(url); reject(new Error("canvas")); return; }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.82));
+      resolve(canvas.toDataURL("image/jpeg", 0.72));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image")); };
     img.src = url;
@@ -139,8 +139,8 @@ export default function OwnerChatBody() {
       setPages((ps) => ps.map((p) => (p.id === updated.id ? updated : p)));
       setMsgs((m) => [...m, { from: "agent", text: `Done — ${chosen.length} product${chosen.length > 1 ? "s" : ""} added to your shop: ${chosen.map((d) => d.Name).join(", ")}. Customers can order them now.` }]);
       setDrafts(null);
-    } catch {
-      toast.error("Could not save the products. Please try again.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not save the products. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -165,8 +165,8 @@ export default function OwnerChatBody() {
       setPages((ps) => ps.map((p) => (p.id === updated.id ? updated : p)));
       setMsgs((m) => [...m, { from: "agent", text: `Done — "${name}" is in your shop at ${tk(price)}${product.Stock ? ` with ${product.Stock} in stock` : ""}. Customers can order it now.` }]);
       setPhotoForm(null);
-    } catch {
-      toast.error("Could not save the product. Please try again.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not save the product. Please try again.");
     } finally {
       setBusy(false);
     }

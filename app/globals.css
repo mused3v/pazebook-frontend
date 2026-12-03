@@ -144,3 +144,18 @@ body {
     margin: 0;
   }
 }
+
+/* A product card wearing an owner-picked background colour: the
+   palette is light, so the card's ink tokens go dark inside it —
+   readable in both app themes (owner, 2026-12-03). */
+.card-on-light {
+  --ink: #1f2c3a;
+  --ink-soft: #48586a;
+  --ink-faint: #7d8fa1;
+  --line: rgba(23, 43, 66, 0.16);
+  --mist: rgba(23, 43, 66, 0.07);
+  --good: #177a3d;
+  --warn: #b45309;
+  --bad: #b3261e;
+  --navy-deep: #16305e;
+}

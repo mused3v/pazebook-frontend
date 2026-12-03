@@ -2,14 +2,15 @@
 
 /**
  * Shop website settings — the public shop's type, look and delivery
- * information, with a live preview. Lives in dashboard Settings
- * (owner rule, 2026-12-03: website settings belong in Settings,
- * not in Page setup). One form per owner; a Page picker appears
- * when the owner has more than one Page.
+ * information, with a live preview. Lives in the Website main tab
+ * (owner rule, 2026-12-03: a main tab, after being buried inside
+ * Settings). One form per owner; a Page picker appears when the
+ * owner has more than one Page.
  */
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { patchPageConfig, type PPage, type PProduct } from "@/api-service/api-service";
+import { CARD_BG_HEX, CARD_BG_OPTIONS } from "@/components/shop/card-bg";
 
 export const SHOP_TYPES: { id: string; name: string; blurb: string }[] = [
   { id: "general", name: "General", blurb: "The all-purpose shop — suits anything you sell." },
@@ -50,9 +51,9 @@ function Seg<T extends string>({ value, options, onChange }: { value: T; options
 
 /* A living miniature of the public shop, drawn from the settings as
    the owner changes them — the modern-website-builder feel. */
-export function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photoShape, type, products }: {
+export function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photoShape, type, products, heroImages, offers, cardBg }: {
   name: string; tagline: string; accent: string; heroStyle: string; cardStyle: string; photoShape: string; type: string;
-  products: PProduct[];
+  products: PProduct[]; heroImages?: string[]; offers?: string[]; cardBg?: string;
 }) {
   const acc = PREVIEW_ACCENTS[accent] || PREVIEW_ACCENTS.navy;
   const items: PProduct[] = products.length >= 2 ? products.slice(0, 2) : [
@@ -68,7 +69,24 @@ export function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photo
   const bdt = (n: number) => `৳${Math.round(n).toLocaleString("en-IN")}`;
   return (
     <div className="overflow-hidden rounded-[18px] border border-line bg-background">
-      {heroStyle === "clean" ? (
+      {heroImages && heroImages.length > 0 ? (
+        <div className="relative">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={heroImages[0]} alt="" className="h-[104px] w-full object-cover" />
+          <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 30%, rgba(5,12,24,0.72) 100%)" }} />
+          <div className="absolute inset-x-4 bottom-3">
+            <p className="truncate text-[17px] font-black tracking-[-0.02em] text-white">{name}</p>
+            {tagline && <p className="truncate text-[11px] text-white/85">{tagline}</p>}
+          </div>
+          {heroImages.length > 1 && (
+            <div className="absolute bottom-2 right-3 flex gap-1">
+              {heroImages.map((_, i) => (
+                <span key={i} className={`h-1 rounded-full ${i === 0 ? "w-3.5 bg-white" : "w-1 bg-white/50"}`} />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : heroStyle === "clean" ? (
         <div className="px-4 py-4" style={{ background: `color-mix(in srgb, ${acc.base} 9%, transparent)` }}>
           <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em]" style={{ color: acc.base }}>Shop</p>
           <p className="mt-0.5 truncate text-[17px] font-black tracking-[-0.02em] text-navy-deep">{name}</p>
@@ -81,6 +99,13 @@ export function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photo
           {tagline && <p className="truncate text-[11px] text-white/85">{tagline}</p>}
         </div>
       )}
+      {offers && offers.length > 0 && (
+        <div className="mx-3 mt-3 flex items-center gap-2 rounded-[10px] px-2.5 py-2" style={{ background: `color-mix(in srgb, ${acc.base} 12%, transparent)` }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={acc.base} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12.6 2.9 21 11.3a2 2 0 0 1 0 2.8l-6.9 6.9a2 2 0 0 1-2.8 0L2.9 12.6A2 2 0 0 1 2.3 11.2V4.5a2 2 0 0 1 2-2h6.7a2 2 0 0 1 1.6.4z" /><circle cx="7.5" cy="7.5" r="1" fill={acc.base} /></svg>
+          <p className="min-w-0 truncate text-[10.5px] font-bold" style={{ color: acc.base }}>{offers[0]}</p>
+          {offers.length > 1 && <span className="ml-auto shrink-0 text-[9px] font-bold" style={{ color: acc.base }}>+{offers.length - 1} more</span>}
+        </div>
+      )}
       <div className="flex gap-1.5 px-3 pt-3">
         <span className="rounded-full bg-mist px-2 py-1 text-[9px] font-semibold text-ink-soft">Inside Dhaka ৳60</span>
         <span className="rounded-full bg-mist px-2 py-1 text-[9px] font-semibold text-ink-soft">Cash on delivery</span>
@@ -88,7 +113,7 @@ export function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photo
       {type === "grocery" || cardStyle === "bazaar" ? (
         <div className="space-y-2.5 px-3 py-3">
           {items.map((p) => (
-            <div key={p.ID} className="relative flex gap-2.5 rounded-[12px] bg-panel p-2.5 ring-1 ring-line">
+            <div key={p.ID} className="relative flex gap-2.5 rounded-[12px] bg-panel p-2.5 ring-1 ring-line" style={{ backgroundColor: CARD_BG_HEX[p.CardBg || cardBg || ""] || undefined }}>
               {p.OldPrice && p.OldPrice > p.Price && (
                 <span className="absolute -right-1.5 -top-1.5 flex h-8 w-8 rotate-[8deg] items-center justify-center rounded-full bg-[#d92b2b] text-center text-[6.5px] font-black leading-[1.05] text-white">Save<br />{bdt(p.OldPrice - p.Price)}</span>
               )}
@@ -111,7 +136,7 @@ export function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photo
       ) : (
         <div className="grid grid-cols-2 gap-2.5 px-3 py-3">
           {items.map((p) => (
-            <div key={p.ID} className={shell}>
+            <div key={p.ID} className={shell} style={{ backgroundColor: CARD_BG_HEX[p.CardBg || cardBg || ""] || undefined }}>
               <div className={`${shape === "square" ? "aspect-square" : "aspect-[4/5]"} flex w-full items-center justify-center overflow-hidden bg-mist ${cardStyle === "minimal" ? "rounded-[12px]" : ""}`}>
                 {p.Photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -135,8 +160,9 @@ export function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photo
 }
 
 interface WebFields {
-  shopType: string; shopTagline: string; shopCover: string; shopAccent: string;
+  shopType: string; shopTagline: string; shopAccent: string;
   shopHeroStyle: string; shopCardStyle: string; shopPhotoShape: string;
+  shopHeroImages: string[]; shopOffers: string[]; shopCardBg: string;
   deliveryInside: number; deliveryOutside: number;
   deliveryEtaInside: string; deliveryEtaOutside: string;
   freeDeliveryAbove: number; minOrder: number;
@@ -147,7 +173,9 @@ function fieldsFrom(page: PPage): WebFields {
   return {
     shopType: c.shopType || "general",
     shopTagline: c.shopTagline || "",
-    shopCover: c.shopCover || "",
+    shopHeroImages: c.shopHeroImages && c.shopHeroImages.length ? [...c.shopHeroImages] : c.shopCover ? [c.shopCover] : [],
+    shopOffers: c.shopOffers ? [...c.shopOffers] : [],
+    shopCardBg: c.shopCardBg || "default",
     shopAccent: c.shopAccent || "navy",
     shopHeroStyle: c.shopHeroStyle || "cover",
     shopCardStyle: c.shopCardStyle || "soft",
@@ -187,7 +215,7 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
     if (!page || saving) return;
     setSaving(true);
     try {
-      await patchPageConfig(page.id, { ...f });
+      await patchPageConfig(page.id, { ...f, shopCover: f.shopHeroImages[0] || "" });
       setDirty(false);
       toast.success("Website settings saved — your shop wears the new look");
     } catch {
@@ -215,7 +243,7 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
       <p className="text-[13.5px] text-ink-soft">
         Your public shop — customers open it at <span className="font-semibold text-ink">{page.id}.gomostha.com</span>. Dress it your way; the preview follows as you choose.
       </p>
-      <div className="mt-4 grid items-start gap-6 lg:grid-cols-[1fr_290px]">
+      <div className="mt-4 grid min-w-0 grid-cols-1 items-start gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_290px]">
         <div>
           <h3 className="text-[14px] font-extrabold text-navy-deep">What kind of shop is this?</h3>
           <p className="mt-1 text-[13.5px] text-ink-soft">Each trade shows its goods differently — pick yours and the catalogue changes its clothes.</p>
@@ -233,9 +261,39 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
           </div>
 
           <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Hero &amp; colours</h3>
-          <div className="mt-2 grid gap-4 sm:grid-cols-2">
+          <div className="mt-2">
             <div><label className={labelCls}>Shop tagline (hero line)</label><input value={f.shopTagline} onChange={(e) => set("shopTagline", e.target.value)} className={inputCls} placeholder="e.g. Home & decor for every Bangladeshi home" /></div>
-            <div><label className={labelCls}>Hero cover photo link (optional)</label><input value={f.shopCover} onChange={(e) => set("shopCover", e.target.value)} className={inputCls} placeholder="https://…" /></div>
+          </div>
+          <div className="mt-4">
+            <label className={labelCls}>Hero photos — up to 4 (photo links)</label>
+            <div className="space-y-2">
+              {f.shopHeroImages.map((u, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="tnum w-5 shrink-0 text-center text-[12.5px] font-bold text-ink-faint">{i + 1}</span>
+                  <input value={u} onChange={(e) => { const next = [...f.shopHeroImages]; next[i] = e.target.value; set("shopHeroImages", next); }} className={inputCls} placeholder="https://…" />
+                  <button type="button" aria-label={`Remove hero photo ${i + 1}`} onClick={() => set("shopHeroImages", f.shopHeroImages.filter((_, j) => j !== i))} className="shrink-0 rounded-full border border-line px-2.5 py-1.5 text-[12px] font-bold text-bad">Remove</button>
+                </div>
+              ))}
+              {f.shopHeroImages.length < 4 && (
+                <button type="button" onClick={() => set("shopHeroImages", [...f.shopHeroImages, ""])} className="rounded-full border border-dashed border-line px-3.5 py-1.5 text-[13px] font-bold text-accent">+ Add a hero photo</button>
+              )}
+            </div>
+            <p className="mt-1.5 text-[12.5px] text-ink-faint">With 2 or more photos your hero becomes a slider — it moves by itself, and customers can swipe it. With none, your hero wears the colour band.</p>
+          </div>
+          <div className="mt-4">
+            <label className={labelCls}>Offer tags — up to 3 (shown as your shop&apos;s offer section)</label>
+            <div className="space-y-2">
+              {f.shopOffers.map((t, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="tnum w-5 shrink-0 text-center text-[12.5px] font-bold text-ink-faint">{i + 1}</span>
+                  <input value={t} maxLength={60} onChange={(e) => { const next = [...f.shopOffers]; next[i] = e.target.value; set("shopOffers", next); }} className={inputCls} placeholder="e.g. Eid offer — 20% off everything" />
+                  <button type="button" aria-label={`Remove offer ${i + 1}`} onClick={() => set("shopOffers", f.shopOffers.filter((_, j) => j !== i))} className="shrink-0 rounded-full border border-line px-2.5 py-1.5 text-[12px] font-bold text-bad">Remove</button>
+                </div>
+              ))}
+              {f.shopOffers.length < 3 && (
+                <button type="button" onClick={() => set("shopOffers", [...f.shopOffers, ""])} className="rounded-full border border-dashed border-line px-3.5 py-1.5 text-[13px] font-bold text-accent">+ Add an offer tag</button>
+              )}
+            </div>
           </div>
           <div className="mt-4 space-y-3.5">
             <div className="flex flex-wrap items-center gap-3">
@@ -264,7 +322,23 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
               <span className="text-[14px] font-semibold text-ink">Product photo shape</span>
               <span className="ml-auto min-w-0 max-w-full"><Seg value={f.shopPhotoShape} options={[{ v: "portrait", label: "Portrait" }, { v: "square", label: "Square" }]} onChange={(v) => set("shopPhotoShape", v)} /></span>
             </div>
-            <p className="text-[12.5px] text-ink-faint">Some trades dress their own cards — clothes always use tall photos, grocery always uses list cards — whatever you pick here.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[14px] font-semibold text-ink">Card background — all products</span>
+              <span className="no-scrollbar ml-auto flex min-w-0 max-w-full items-center gap-2 overflow-x-auto py-0.5">
+                {CARD_BG_OPTIONS.map((o) => {
+                  const on = f.shopCardBg === o.key;
+                  return (
+                    <button key={o.key} type="button" title={o.name} aria-label={`Card background ${o.name}`} aria-pressed={on} onClick={() => set("shopCardBg", o.key)}
+                      className="flex h-9 w-9 flex-none items-center justify-center rounded-full border border-line text-[10px] font-black text-ink-soft transition hover:scale-105"
+                      style={{ background: o.hex || "var(--panel)", boxShadow: on ? `0 0 0 2px var(--panel), 0 0 0 4.5px var(--accent)` : undefined }}>
+                      {o.hex ? "" : "A"}
+                    </button>
+                  );
+                })}
+                <span className="w-14 text-[13px] font-semibold text-ink-soft">{CARD_BG_OPTIONS.find((o) => o.key === f.shopCardBg)?.name || "Theme"}</span>
+              </span>
+            </div>
+            <p className="text-[12.5px] text-ink-faint">Some trades dress their own cards — clothes always use tall photos, grocery always uses list cards — whatever you pick here. A single product can wear its own card colour instead: Products → Manage → Card background.</p>
           </div>
 
           <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Delivery information</h3>
@@ -297,6 +371,9 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
             photoShape={f.shopPhotoShape}
             type={f.shopType}
             products={page.products}
+            heroImages={f.shopHeroImages.filter((u) => u.trim())}
+            offers={f.shopOffers.filter((t) => t.trim())}
+            cardBg={f.shopCardBg}
           />
         </div>
       </div>
