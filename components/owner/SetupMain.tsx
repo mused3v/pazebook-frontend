@@ -24,7 +24,6 @@ import SandboxChat from "./SandboxChat";
 const STEPS = [
   { id: "connect", label: "Connect" },
   { id: "teach", label: "Teach" },
-  { id: "website", label: "Website" },
   { id: "choose", label: "Choose jobs" },
   { id: "test", label: "Test" },
   { id: "live", label: "Go live" },
@@ -39,109 +38,6 @@ const CAPABILITIES: { key: string; name: string; blurb: string }[] = [
   { key: "posts", name: "Draft posts", blurb: "Prepares post ideas and captions for you. Drafts only — you approve before anything publishes." },
   { key: "report", name: "Daily report", blurb: "Sends you a plain summary of orders, questions and what needs you." },
 ];
-
-const SHOP_TYPES: { id: string; name: string; blurb: string }[] = [
-  { id: "general", name: "General", blurb: "The all-purpose shop — suits anything you sell." },
-  { id: "fashion", name: "Clothes & fashion", blurb: "Tall photos, clean centred cards — made for wearables." },
-  { id: "grocery", name: "Grocery & food", blurb: "List cards, discount badges and search — like a modern bazaar." },
-  { id: "beauty", name: "Cosmetics & beauty", blurb: "Soft, airy, centred cards with extra-round photos." },
-  { id: "plants", name: "Plants & trees", blurb: "Calm and roomy, square photos, gentle spacing." },
-  { id: "craft", name: "Handmade & craft", blurb: "Editorial bordered cards — a maker's catalogue feel." },
-];
-
-const PREVIEW_ACCENTS: Record<string, { base: string; deep: string }> = {
-  navy: { base: "#0b5cad", deep: "#16305e" },
-  emerald: { base: "#0e7a4f", deep: "#093f29" },
-  rose: { base: "#be3455", deep: "#6d1a30" },
-  amber: { base: "#b45309", deep: "#6e3203" },
-  violet: { base: "#6d4fc2", deep: "#3a2769" },
-};
-
-/* A living miniature of the public shop, drawn from the settings as
-   the owner changes them — the modern-website-builder feel. */
-function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photoShape, type, products }: {
-  name: string; tagline: string; accent: string; heroStyle: string; cardStyle: string; photoShape: string; type: string;
-  products: PProduct[];
-}) {
-  const acc = PREVIEW_ACCENTS[accent] || PREVIEW_ACCENTS.navy;
-  const items: PProduct[] = products.length >= 2 ? products.slice(0, 2) : [
-    { ID: "demo1", Name: "Your product", Price: 1200, Size: "", Color: "", Stock: 5 },
-    { ID: "demo2", Name: "Second product", Price: 850, OldPrice: 1000, Size: "", Color: "", Stock: 3 },
-  ];
-  const shape = type === "fashion" || type === "beauty" ? "portrait" : type === "craft" || type === "plants" ? "square" : photoShape;
-  const shell = cardStyle === "sharp" || type === "craft"
-    ? "overflow-hidden rounded-[6px] border border-line bg-panel"
-    : cardStyle === "minimal"
-      ? ""
-      : `overflow-hidden bg-panel ring-1 ring-line ${type === "beauty" ? "rounded-[20px]" : "rounded-[16px]"}`;
-  const bdt = (n: number) => `৳${Math.round(n).toLocaleString("en-IN")}`;
-  return (
-    <div className="overflow-hidden rounded-[18px] border border-line bg-background">
-      {heroStyle === "clean" ? (
-        <div className="px-4 py-4" style={{ background: `color-mix(in srgb, ${acc.base} 9%, transparent)` }}>
-          <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em]" style={{ color: acc.base }}>Shop</p>
-          <p className="mt-0.5 truncate text-[17px] font-black tracking-[-0.02em] text-navy-deep">{name}</p>
-          {tagline && <p className="truncate text-[11px] text-ink-soft">{tagline}</p>}
-        </div>
-      ) : (
-        <div className="px-4 pb-4 pt-8" style={{ background: `linear-gradient(125deg, ${acc.deep} 0%, ${acc.base} 92%)` }}>
-          <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-white/70">Shop</p>
-          <p className="mt-0.5 truncate text-[17px] font-black tracking-[-0.02em] text-white">{name}</p>
-          {tagline && <p className="truncate text-[11px] text-white/85">{tagline}</p>}
-        </div>
-      )}
-      <div className="flex gap-1.5 px-3 pt-3">
-        <span className="rounded-full bg-mist px-2 py-1 text-[9px] font-semibold text-ink-soft">Inside Dhaka ৳60</span>
-        <span className="rounded-full bg-mist px-2 py-1 text-[9px] font-semibold text-ink-soft">Cash on delivery</span>
-      </div>
-      {type === "grocery" || cardStyle === "bazaar" ? (
-        <div className="space-y-2.5 px-3 py-3">
-          {items.map((p) => (
-            <div key={p.ID} className="relative flex gap-2.5 rounded-[12px] bg-panel p-2.5 ring-1 ring-line">
-              {p.OldPrice && p.OldPrice > p.Price && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-8 w-8 rotate-[8deg] items-center justify-center rounded-full bg-[#d92b2b] text-center text-[6.5px] font-black leading-[1.05] text-white">Save<br />{bdt(p.OldPrice - p.Price)}</span>
-              )}
-              <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-mist">
-                {p.Photo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.Photo} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <span className="text-[18px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-[11.5px] font-bold text-ink">{p.Name}</p>
-                <p className="tnum text-[12.5px] font-black" style={{ color: acc.base }}>{bdt(p.Price)}</p>
-                <span className="mt-1 inline-block rounded-full px-2.5 py-0.5 text-[9px] font-bold text-white" style={{ background: acc.base }}>Order now</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-2.5 px-3 py-3">
-          {items.map((p) => (
-            <div key={p.ID} className={shell}>
-              <div className={`${shape === "square" ? "aspect-square" : "aspect-[4/5]"} flex w-full items-center justify-center overflow-hidden bg-mist ${cardStyle === "minimal" ? "rounded-[12px]" : ""}`}>
-                {p.Photo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.Photo} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <span className="text-[22px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
-                )}
-              </div>
-              <div className={`px-2.5 py-2.5 ${type === "fashion" || type === "beauty" ? "text-center" : ""}`}>
-                <p className="truncate text-[11.5px] font-bold text-ink">{p.Name}</p>
-                <p className="tnum mt-0.5 text-[13px] font-black text-ink">{bdt(p.Price)}</p>
-                <span className="mt-1.5 block rounded-full py-1 text-center text-[9px] font-bold text-white" style={{ background: acc.base }}>Order now</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      <p className="border-t border-line px-3 py-2 text-center text-[9px] text-ink-faint">Live preview — your real shop updates on save</p>
-    </div>
-  );
-}
 
 const TOPICS = ["General", "Greetings", "Products", "Delivery", "Offers", "Tricky customers", "Voice"];
 
@@ -422,7 +318,6 @@ export default function SetupMain() {
   const stepDone: Record<StepId, boolean> = {
     connect: Boolean(page?.fbConnected),
     teach: (page?.products.length ?? 0) > 0,
-    website: Boolean(cfg?.shopType || cfg?.shopTagline || cfg?.shopCover),
     choose: Boolean(caps.orders || caps.cod || caps.delivery || caps.posts || caps.report),
     test: false,
     live: cfg?.agentStatus === "active",
@@ -665,42 +560,6 @@ export default function SetupMain() {
                     <div><label className={labelCls}>Website (optional)</label><input value={cfg.website || ""} onChange={(e) => setC("website", e.target.value)} className={inputCls} placeholder="https://…" /></div>
                   </div>
 
-                  {/* Shop look */}
-                  <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Shop look</h3>
-                  <p className="mt-1 text-[13.5px] text-ink-soft">Your public shop page — the one customers open at your shop address — dressed your way. Saved with the rest of Teach; customers see it the next time the shop loads.</p>
-                  <div className="mt-2 grid gap-4 sm:grid-cols-2">
-                    <div><label className={labelCls}>Shop tagline (hero line)</label><input value={cfg.shopTagline || ""} onChange={(e) => setC("shopTagline", e.target.value)} className={inputCls} placeholder="e.g. Home & decor for every Bangladeshi home" /></div>
-                    <div><label className={labelCls}>Hero cover photo link (optional)</label><input value={cfg.shopCover || ""} onChange={(e) => setC("shopCover", e.target.value)} className={inputCls} placeholder="https://…" /></div>
-                  </div>
-                  <div className="mt-4 space-y-3.5">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-[14px] font-semibold text-ink">Accent colour</span>
-                      <span className="ml-auto flex items-center gap-2">
-                        {([["navy", "#0b5cad", "Navy"], ["emerald", "#0e7a4f", "Emerald"], ["rose", "#be3455", "Rose"], ["amber", "#b45309", "Amber"], ["violet", "#6d4fc2", "Violet"]] as const).map(([key, hex, name]) => {
-                          const on = (cfg.shopAccent || "navy") === key;
-                          return (
-                            <button key={key} type="button" title={name} aria-label={`Accent ${name}`} aria-pressed={on} onClick={() => setC("shopAccent", key)}
-                              className="h-9 w-9 rounded-full transition hover:scale-105"
-                              style={{ background: hex, boxShadow: on ? `0 0 0 2px var(--panel), 0 0 0 4.5px ${hex}` : undefined }} />
-                          );
-                        })}
-                        <span className="w-14 text-[13px] font-semibold capitalize text-ink-soft">{cfg.shopAccent || "navy"}</span>
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-[14px] font-semibold text-ink">Hero style</span>
-                      <span className="ml-auto"><Seg value={cfg.shopHeroStyle || "cover"} options={[{ v: "cover", label: "Cover band" }, { v: "clean", label: "Clean" }]} onChange={(v) => setC("shopHeroStyle", v)} /></span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-[14px] font-semibold text-ink">Product card style</span>
-                      <span className="ml-auto"><Seg value={cfg.shopCardStyle || "soft"} options={[{ v: "soft", label: "Soft" }, { v: "sharp", label: "Sharp" }, { v: "minimal", label: "Minimal" }, { v: "bazaar", label: "Bazaar list" }]} onChange={(v) => setC("shopCardStyle", v)} /></span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-[14px] font-semibold text-ink">Product photo shape</span>
-                      <span className="ml-auto"><Seg value={cfg.shopPhotoShape || "portrait"} options={[{ v: "portrait", label: "Portrait" }, { v: "square", label: "Square" }]} onChange={(v) => setC("shopPhotoShape", v)} /></span>
-                    </div>
-                  </div>
-
                   {/* Delivery & payment */}
                   <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Delivery &amp; payment</h3>
                   <div className="mt-2 grid gap-4 sm:grid-cols-2">
@@ -866,105 +725,6 @@ export default function SetupMain() {
                     <span className="text-[13px] text-ink-soft">{dirty ? "You have unsaved changes — the agent still uses the old teaching." : "Everything here is saved. The agent uses exactly this."}</span>
                     <button onClick={saveTeach} disabled={!dirty || saving} className="ml-auto rounded-[10px] bg-accent px-5 py-2.5 text-[14px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
                       {saving ? "Saving…" : "Save teaching"}
-                    </button>
-                  </div>
-                </section>
-              )}
-
-              {step === "website" && (
-                <section className="rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
-                  <h2 className="text-[16px] font-extrabold text-navy-deep">Your shop website</h2>
-                  <p className="mt-0.5 text-[13.5px] text-ink-soft">
-                    This is your public shop — customers open it at <span className="font-semibold text-ink">{page.id}.gomostha.com</span>. Dress it your way; the preview follows as you choose.
-                  </p>
-                  <div className="mt-4 grid items-start gap-6 lg:grid-cols-[1fr_290px]">
-                    <div>
-                      {/* Shop type */}
-                      <h3 className="text-[14px] font-extrabold text-navy-deep">What kind of shop is this?</h3>
-                      <p className="mt-1 text-[13.5px] text-ink-soft">Each trade shows its goods differently — pick yours and the catalogue changes its clothes.</p>
-                      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                        {SHOP_TYPES.map((t) => {
-                          const on = (cfg.shopType || "general") === t.id;
-                          return (
-                            <button key={t.id} type="button" onClick={() => setC("shopType", t.id as PPageConfig["shopType"])} aria-pressed={on}
-                              className={`rounded-[12px] border px-3.5 py-3 text-left transition ${on ? "border-accent bg-mist" : "border-line bg-panel hover:border-ink-faint"}`}>
-                              <span className="block text-[14px] font-bold text-ink">{t.name}</span>
-                              <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-soft">{t.blurb}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Look */}
-                      <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Hero &amp; colours</h3>
-                      <div className="mt-2 grid gap-4 sm:grid-cols-2">
-                        <div><label className={labelCls}>Shop tagline (hero line)</label><input value={cfg.shopTagline || ""} onChange={(e) => setC("shopTagline", e.target.value)} className={inputCls} placeholder="e.g. Home & decor for every Bangladeshi home" /></div>
-                        <div><label className={labelCls}>Hero cover photo link (optional)</label><input value={cfg.shopCover || ""} onChange={(e) => setC("shopCover", e.target.value)} className={inputCls} placeholder="https://…" /></div>
-                      </div>
-                      <div className="mt-4 space-y-3.5">
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span className="text-[14px] font-semibold text-ink">Hero &amp; button colour</span>
-                          <span className="ml-auto flex items-center gap-2">
-                            {([["navy", "#0b5cad", "Navy"], ["emerald", "#0e7a4f", "Emerald"], ["rose", "#be3455", "Rose"], ["amber", "#b45309", "Amber"], ["violet", "#6d4fc2", "Violet"]] as const).map(([key, hex, name]) => {
-                              const on = (cfg.shopAccent || "navy") === key;
-                              return (
-                                <button key={key} type="button" title={name} aria-label={`Accent ${name}`} aria-pressed={on} onClick={() => setC("shopAccent", key)}
-                                  className="h-9 w-9 rounded-full transition hover:scale-105"
-                                  style={{ background: hex, boxShadow: on ? `0 0 0 2px var(--panel), 0 0 0 4.5px ${hex}` : undefined }} />
-                              );
-                            })}
-                            <span className="w-14 text-[13px] font-semibold capitalize text-ink-soft">{cfg.shopAccent || "navy"}</span>
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span className="text-[14px] font-semibold text-ink">Hero style</span>
-                          <span className="ml-auto"><Seg value={cfg.shopHeroStyle || "cover"} options={[{ v: "cover", label: "Cover band" }, { v: "clean", label: "Clean" }]} onChange={(v) => setC("shopHeroStyle", v)} /></span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span className="text-[14px] font-semibold text-ink">Product card style</span>
-                          <span className="ml-auto"><Seg value={cfg.shopCardStyle || "soft"} options={[{ v: "soft", label: "Soft" }, { v: "sharp", label: "Sharp" }, { v: "minimal", label: "Minimal" }, { v: "bazaar", label: "Bazaar list" }]} onChange={(v) => setC("shopCardStyle", v)} /></span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span className="text-[14px] font-semibold text-ink">Product photo shape</span>
-                          <span className="ml-auto"><Seg value={cfg.shopPhotoShape || "portrait"} options={[{ v: "portrait", label: "Portrait" }, { v: "square", label: "Square" }]} onChange={(v) => setC("shopPhotoShape", v)} /></span>
-                        </div>
-                        <p className="text-[12.5px] text-ink-faint">Some trades dress their own cards — clothes always use tall photos, grocery always uses list cards — whatever you pick here.</p>
-                      </div>
-
-                      {/* Delivery information */}
-                      <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Delivery information</h3>
-                      <p className="mt-1 text-[13.5px] text-ink-soft">Shown on your shop and told to customers by the agent — one truth, kept in one place.</p>
-                      <div className="mt-2 grid gap-4 sm:grid-cols-2">
-                        <div><label className={labelCls}>Delivery charge — inside the city (BDT)</label><input type="number" min={0} value={cfg.deliveryInside} onChange={(e) => setC("deliveryInside", Number(e.target.value) || 0)} className={`${inputCls} tnum`} /></div>
-                        <div><label className={labelCls}>Delivery charge — outside (BDT)</label><input type="number" min={0} value={cfg.deliveryOutside} onChange={(e) => setC("deliveryOutside", Number(e.target.value) || 0)} className={`${inputCls} tnum`} /></div>
-                        <div><label className={labelCls}>Delivery time — inside</label><input value={cfg.deliveryEtaInside || ""} onChange={(e) => setC("deliveryEtaInside", e.target.value)} className={inputCls} placeholder="e.g. 24 hours" /></div>
-                        <div><label className={labelCls}>Delivery time — outside</label><input value={cfg.deliveryEtaOutside || ""} onChange={(e) => setC("deliveryEtaOutside", e.target.value)} className={inputCls} placeholder="e.g. 2–3 days" /></div>
-                        <div><label className={labelCls}>Free delivery above (BDT, 0 = never)</label><input type="number" min={0} value={cfg.freeDeliveryAbove || 0} onChange={(e) => setC("freeDeliveryAbove", Number(e.target.value) || 0)} className={`${inputCls} tnum`} /></div>
-                        <div><label className={labelCls}>Minimum order (BDT, 0 = none)</label><input type="number" min={0} value={cfg.minOrder || 0} onChange={(e) => setC("minOrder", Number(e.target.value) || 0)} className={`${inputCls} tnum`} /></div>
-                      </div>
-                    </div>
-
-                    {/* Live preview */}
-                    <div className="lg:sticky lg:top-4">
-                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Live preview</p>
-                      <ShopPreview
-                        name={page.name}
-                        tagline={cfg.shopTagline || page.description || ""}
-                        accent={cfg.shopAccent || "navy"}
-                        heroStyle={cfg.shopHeroStyle || "cover"}
-                        cardStyle={cfg.shopCardStyle || "soft"}
-                        photoShape={cfg.shopPhotoShape || "portrait"}
-                        type={cfg.shopType || "general"}
-                        products={products}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Save bar */}
-                  <div className="sticky bottom-[84px] mt-7 flex flex-wrap items-center gap-3 rounded-[10px] border border-line bg-panel px-4 py-3 shadow-[0_2px_10px_rgba(0,0,0,0.05)] sm:bottom-3">
-                    <span className="text-[13px] text-ink-soft">{dirty ? "You have unsaved changes — your shop still wears the old look." : "Everything here is saved. Your shop wears exactly this."}</span>
-                    <button onClick={saveTeach} disabled={!dirty || saving} className="ml-auto rounded-[10px] bg-accent px-5 py-2.5 text-[14px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
-                      {saving ? "Saving…" : "Save website settings"}
                     </button>
                   </div>
                 </section>

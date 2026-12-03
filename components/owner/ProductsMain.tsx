@@ -40,6 +40,7 @@ export default function ProductsMain() {
   const [moves, setMoves] = useState<PStockMove[]>([]);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [delConfirm, setDelConfirm] = useState(false);
   const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -90,6 +91,7 @@ export default function ProductsMain() {
   }
 
   function openEditor(p: PProduct) {
+    setDelConfirm(false);
     if (openId === p.ID) { setOpenId(null); setEdit(null); return; }
     setOpenId(p.ID);
     setEdit({
@@ -128,6 +130,24 @@ export default function ProductsMain() {
       toast.success(`${name} updated.`);
     } catch {
       toast.error("Could not save. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteProduct(p: PProduct) {
+    if (!page || busy) return;
+    setBusy(true);
+    try {
+      const updated = await patchPageConfig(page.id, { products: page.products.filter((x) => x.ID !== p.ID) });
+      refreshPage(updated);
+      loadMoves(page.id);
+      setOpenId(null);
+      setEdit(null);
+      setDelConfirm(false);
+      toast.success(`${p.Name} deleted — out of your shop and your agent's offers. Old orders stay in your history.`);
+    } catch {
+      toast.error("Could not delete. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -262,7 +282,18 @@ export default function ProductsMain() {
                           <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Why is stock changing? (optional — written in the log)</span>
                           <input value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} placeholder="e.g. New stock from supplier, 2 damaged" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
                         </label>
-                        <button type="button" disabled={busy} onClick={() => saveEditor(p)} className="mt-3 rounded-lg bg-accent px-4 py-2 text-[13.5px] font-bold text-accent-ink disabled:opacity-50">Save changes</button>
+                        <div className="mt-3 flex flex-wrap items-center gap-3">
+                          <button type="button" disabled={busy} onClick={() => saveEditor(p)} className="rounded-lg bg-accent px-4 py-2 text-[13.5px] font-bold text-accent-ink disabled:opacity-50">Save changes</button>
+                          {delConfirm ? (
+                            <span className="ml-auto flex flex-wrap items-center gap-2">
+                              <span className="text-[12.5px] font-semibold text-bad">Delete {p.Name} forever?</span>
+                              <button type="button" disabled={busy} onClick={() => deleteProduct(p)} className="rounded-lg bg-bad px-3.5 py-2 text-[13px] font-bold text-white disabled:opacity-50">Yes, delete</button>
+                              <button type="button" disabled={busy} onClick={() => setDelConfirm(false)} className="rounded-lg border border-line px-3.5 py-2 text-[13px] font-bold text-ink-soft disabled:opacity-50">Keep it</button>
+                            </span>
+                          ) : (
+                            <button type="button" disabled={busy} onClick={() => setDelConfirm(true)} className="ml-auto text-[13px] font-bold text-bad hover:underline disabled:opacity-50">Delete product</button>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

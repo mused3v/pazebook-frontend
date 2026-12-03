@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { changePassword, fetchPages, fetchUsage, type PPage, type PUsage } from "@/api-service/api-service";
 import { ApiError, clearSession, getSessionUser, getToken, type SessionUser } from "@/api-service/interceptor";
 import OwnerNav from "./OwnerNav";
+import WebsiteSettingsForm from "./ShopWebsite";
 
 function UsageRow({ page }: { page: PPage }) {
   const [usage, setUsage] = useState<PUsage | null>(null);
@@ -106,6 +107,19 @@ export default function SettingsMain() {
             </button>
           </div>
         </form>
+      </section>
+
+      {/* Shop website — type, look and delivery for the public shop */}
+      <section className="mt-6 rounded-2xl border border-line bg-panel px-5 py-5 sm:px-6">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Shop website</div>
+        <h2 className="mt-1 text-[17px] font-extrabold text-navy-deep">Your shop&apos;s look &amp; delivery</h2>
+        <div className="mt-4">
+          {pages.length === 0 ? (
+            <p className="text-[14px] text-ink-soft">No Pages yet.</p>
+          ) : (
+            <WebsiteSettingsForm pages={pages} />
+          )}
+        </div>
       </section>
 
       {/* Log out — mobile only (on desktop it sits in the top bar) */}
