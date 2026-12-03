@@ -560,6 +560,42 @@ export default function SetupMain() {
                     <div><label className={labelCls}>Website (optional)</label><input value={cfg.website || ""} onChange={(e) => setC("website", e.target.value)} className={inputCls} placeholder="https://…" /></div>
                   </div>
 
+                  {/* Shop look */}
+                  <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Shop look</h3>
+                  <p className="mt-1 text-[13.5px] text-ink-soft">Your public shop page — the one customers open at your shop address — dressed your way. Saved with the rest of Teach; customers see it the next time the shop loads.</p>
+                  <div className="mt-2 grid gap-4 sm:grid-cols-2">
+                    <div><label className={labelCls}>Shop tagline (hero line)</label><input value={cfg.shopTagline || ""} onChange={(e) => setC("shopTagline", e.target.value)} className={inputCls} placeholder="e.g. Home & decor for every Bangladeshi home" /></div>
+                    <div><label className={labelCls}>Hero cover photo link (optional)</label><input value={cfg.shopCover || ""} onChange={(e) => setC("shopCover", e.target.value)} className={inputCls} placeholder="https://…" /></div>
+                  </div>
+                  <div className="mt-4 space-y-3.5">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink">Accent colour</span>
+                      <span className="ml-auto flex items-center gap-2">
+                        {([["navy", "#0b5cad", "Navy"], ["emerald", "#0e7a4f", "Emerald"], ["rose", "#be3455", "Rose"], ["amber", "#b45309", "Amber"], ["violet", "#6d4fc2", "Violet"]] as const).map(([key, hex, name]) => {
+                          const on = (cfg.shopAccent || "navy") === key;
+                          return (
+                            <button key={key} type="button" title={name} aria-label={`Accent ${name}`} aria-pressed={on} onClick={() => setC("shopAccent", key)}
+                              className="h-9 w-9 rounded-full transition hover:scale-105"
+                              style={{ background: hex, boxShadow: on ? `0 0 0 2px var(--panel), 0 0 0 4.5px ${hex}` : undefined }} />
+                          );
+                        })}
+                        <span className="w-14 text-[13px] font-semibold capitalize text-ink-soft">{cfg.shopAccent || "navy"}</span>
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink">Hero style</span>
+                      <span className="ml-auto"><Seg value={cfg.shopHeroStyle || "cover"} options={[{ v: "cover", label: "Cover band" }, { v: "clean", label: "Clean" }]} onChange={(v) => setC("shopHeroStyle", v)} /></span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink">Product card style</span>
+                      <span className="ml-auto"><Seg value={cfg.shopCardStyle || "soft"} options={[{ v: "soft", label: "Soft" }, { v: "sharp", label: "Sharp" }, { v: "minimal", label: "Minimal" }]} onChange={(v) => setC("shopCardStyle", v)} /></span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink">Product photo shape</span>
+                      <span className="ml-auto"><Seg value={cfg.shopPhotoShape || "portrait"} options={[{ v: "portrait", label: "Portrait" }, { v: "square", label: "Square" }]} onChange={(v) => setC("shopPhotoShape", v)} /></span>
+                    </div>
+                  </div>
+
                   {/* Delivery & payment */}
                   <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">Delivery &amp; payment</h3>
                   <div className="mt-2 grid gap-4 sm:grid-cols-2">

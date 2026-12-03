@@ -64,6 +64,13 @@ export interface PPageConfig {
   businessAddress?: string;
   businessPhone?: string;
   website?: string;
+  /* Shop theme (2026-12-03) — the public shop's look, owner's choice */
+  shopTagline?: string;
+  shopCover?: string;
+  shopAccent?: "navy" | "emerald" | "rose" | "amber" | "violet";
+  shopHeroStyle?: "cover" | "clean";
+  shopCardStyle?: "soft" | "sharp" | "minimal";
+  shopPhotoShape?: "portrait" | "square";
 }
 
 export interface PExample {
@@ -390,6 +397,12 @@ export interface PShopInfo {
   deliveryEtaOutside: string;
   freeDeliveryAbove: number;
   wholesaleEnabled: boolean;
+  tagline?: string;
+  cover?: string;
+  accent?: string;
+  heroStyle?: string;
+  cardStyle?: string;
+  photoShape?: string;
 }
 
 export interface PWholesaleTerms {
