@@ -56,9 +56,10 @@ function Photo({ p, shape, rounded }: { p: PProduct; shape: string; rounded: str
   );
 }
 
-function cardShell(style: string): string {
+function cardShell(style: string, type = "general"): string {
   if (style === "sharp") return "overflow-hidden rounded-[8px] border border-line bg-panel";
   if (style === "minimal") return "";
+  if (type === "beauty") return "overflow-hidden rounded-[28px] bg-panel shadow-[0_12px_40px_rgba(2,12,36,0.08)] ring-1 ring-line";
   return "overflow-hidden rounded-[22px] bg-panel shadow-[0_12px_40px_rgba(2,12,36,0.10)] ring-1 ring-line";
 }
 
@@ -68,7 +69,7 @@ function cardBody(style: string): string {
   return "px-5 py-5";
 }
 
-function StockLine({ p }: { p: PProduct }) {
+function StockLine({ p, center }: { p: PProduct; center?: boolean }) {
   const cue = stockCue(p);
   const tones = {
     good: { text: "text-good", dot: "bg-good" },
@@ -77,7 +78,7 @@ function StockLine({ p }: { p: PProduct }) {
   } as const;
   const t = tones[cue.out ? "bad" : p.Stock <= 5 ? "warn" : "good"];
   return (
-    <p className={`mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold ${t.text}`}>
+    <p className={`mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold ${t.text} ${center ? "justify-center" : ""}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} />
       {cue.text}
     </p>
@@ -104,6 +105,7 @@ export default function ShopMain({ slug }: { slug: string }) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [placing, setPlacing] = useState(false);
   const [done, setDone] = useState<{ orderId: string; total: number } | null>(null);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -184,12 +186,19 @@ export default function ShopMain({ slug }: { slug: string }) {
   const inputCls = "w-full rounded-[10px] border border-line bg-panel px-3 py-2.5 text-[14.5px] text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none";
   const errCls = "mt-1 text-[12.5px] font-medium text-bad";
 
-  /* The owner's chosen look (Setup → Shop look) */
+  /* The owner's chosen look (Setup → Website) */
   const acc = ACCENTS[shop.accent || "navy"] || ACCENTS.navy;
   const heroStyle = shop.heroStyle === "clean" ? "clean" : "cover";
   const cardStyle = shop.cardStyle || "soft";
   const photoShape = shop.photoShape || "portrait";
   const heroLine = shop.tagline || shop.description;
+  /* Trade templates: each kind of shop presents its goods its own way */
+  const shopType = shop.type || "general";
+  const isGrocery = shopType === "grocery";
+  const centered = shopType === "fashion" || shopType === "beauty";
+  const effCardStyle = shopType === "craft" ? "sharp" : shopType === "beauty" ? "soft" : cardStyle;
+  const effPhotoShape = shopType === "fashion" || shopType === "beauty" ? "portrait" : shopType === "craft" || shopType === "plants" ? "square" : photoShape;
+  const shown = query.trim() ? products.filter((p) => p.Name.toLowerCase().includes(query.trim().toLowerCase())) : products;
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-10 sm:px-6" style={{ "--acc": acc.base, "--acc-deep": acc.deep } as React.CSSProperties}>
@@ -320,25 +329,70 @@ export default function ShopMain({ slug }: { slug: string }) {
         </section>
       )}
 
-      {/* RETAIL grid */}
-      {mode === "retail" && (
-        <section className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Products">
+      {/* RETAIL catalogue — the layout follows the shop's trade */}
+      {mode === "retail" && isGrocery && (
+        <section className="mt-8" aria-label="Products">
+          <div className="max-w-[440px]">
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products…" aria-label="Search products" className={inputCls} />
+          </div>
+          {shown.length === 0 && (
+            <p className="mt-6 text-[15px] text-ink-soft">{products.length === 0 ? "No products yet — the shop is still stocking its shelves." : "Nothing matches that search."}</p>
+          )}
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {shown.map((p) => {
+              const cue = stockCue(p);
+              const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
+              return (
+                <article key={p.ID} className="group relative flex gap-4 rounded-[18px] bg-panel p-3.5 shadow-[0_8px_30px_rgba(2,12,36,0.08)] ring-1 ring-line">
+                  {saving > 0 && (
+                    <span className="absolute -right-2 -top-2 z-10 flex h-12 w-12 rotate-[8deg] items-center justify-center rounded-full bg-[#d92b2b] text-center text-[9.5px] font-black leading-[1.05] text-white shadow-md">
+                      Save<br />{bdt(saving)}
+                    </span>
+                  )}
+                  <div className="h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[12px] bg-mist">
+                    {p.Photo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.Photo} alt={p.Name} className="h-full w-full object-cover" loading="lazy" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-[34px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-[15.5px] font-bold text-ink">{p.Name}</h2>
+                    <p className="mt-0.5 text-[12px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+                      <span className="tnum text-[19px] font-black" style={{ color: acc.base }}>{bdt(p.Price)}</span>
+                      {saving > 0 && <span className="tnum text-[13px] font-medium text-ink-faint line-through">{bdt(p.OldPrice || 0)}</span>}
+                    </p>
+                    <StockLine p={p} />
+                    <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="mt-2.5 rounded-full bg-[var(--acc)] px-5 py-2 text-[13.5px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                      {cue.out ? "Out of stock" : "Order now"}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {mode === "retail" && !isGrocery && (
+        <section className={`mt-8 grid sm:grid-cols-2 lg:grid-cols-3 ${shopType === "plants" ? "gap-6" : "gap-5"}`} aria-label="Products">
           {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
           {products.map((p) => {
             const cue = stockCue(p);
             const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
             return (
-              <article key={p.ID} className={`group ${cardShell(cardStyle)}`}>
-                <Photo p={p} shape={photoShape} rounded={cardStyle === "minimal" ? "rounded-[18px]" : ""} />
-                <div className={cardBody(cardStyle)}>
+              <article key={p.ID} className={`group ${cardShell(effCardStyle, shopType)}`}>
+                <Photo p={p} shape={effPhotoShape} rounded={effCardStyle === "minimal" ? "rounded-[18px]" : ""} />
+                <div className={`${cardBody(effCardStyle)} ${centered ? "text-center" : ""}`}>
                   <h2 className="text-[16px] font-bold leading-snug text-ink">{p.Name}</h2>
-                  <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>
-                  <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2">
+                  <p className={`mt-0.5 text-[12.5px] text-ink-faint ${shopType === "craft" ? "uppercase tracking-[0.06em]" : ""}`}>{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>
+                  <p className={`mt-2.5 flex flex-wrap items-baseline gap-x-2 ${centered ? "justify-center" : ""}`}>
                     <span className="tnum text-[22px] font-black text-ink">{bdt(p.Price)}</span>
                     {p.OldPrice && p.OldPrice > p.Price && <span className="tnum text-[14px] font-medium text-ink-faint line-through">{bdt(p.OldPrice)}</span>}
                     {saving > 0 && <span className="rounded-full bg-mist px-2 py-0.5 text-[11.5px] font-bold text-good">Save {bdt(saving)}</span>}
                   </p>
-                  <StockLine p={p} />
+                  <StockLine p={p} center={centered} />
                   <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="mt-4 w-full rounded-full bg-[var(--acc)] px-5 py-3 text-[14.5px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
                     {cue.out ? "Out of stock" : "Order now"}
                   </button>
@@ -411,8 +465,13 @@ export default function ShopMain({ slug }: { slug: string }) {
         </section>
       )}
 
-      <footer className="mt-12 border-t border-line pt-4 text-[12.5px] text-ink-faint">
-        {shop.name} · Cash on delivery · Powered by Gomostha
+      <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-[12.5px] text-ink-faint">
+        <span>{shop.name} · Cash on delivery</span>
+        <a href="https://app.gomostha.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-ink-soft transition hover:text-ink">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/gomosto-mark.svg" alt="" className="h-4 w-4 rounded-[4px]" />
+          Powered by gomostha
+        </a>
       </footer>
     </div>
   );

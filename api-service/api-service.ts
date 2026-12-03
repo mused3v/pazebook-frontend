@@ -71,6 +71,7 @@ export interface PPageConfig {
   shopHeroStyle?: "cover" | "clean";
   shopCardStyle?: "soft" | "sharp" | "minimal";
   shopPhotoShape?: "portrait" | "square";
+  shopType?: "general" | "fashion" | "grocery" | "beauty" | "plants" | "craft";
 }
 
 export interface PExample {
@@ -403,6 +404,7 @@ export interface PShopInfo {
   heroStyle?: string;
   cardStyle?: string;
   photoShape?: string;
+  type?: string;
 }
 
 export interface PWholesaleTerms {
