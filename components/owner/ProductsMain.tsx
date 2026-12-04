@@ -43,13 +43,13 @@ export default function ProductsMain() {
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   const [delConfirm, setDelConfirm] = useState(false);
-  const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string; CardBg: string; Photo: string } | null>(null);
+  const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string; CardBg: string; Photo: string; Rating: string; OfferTag: string } | null>(null);
   const [busy, setBusy] = useState(false);
   /* Manual add (owner, 2026-12-04): a plain by-hand form right here in
      the Products tab — the other doors (photo, paste, import) all
      live somewhere else, and owners looked for this one first. */
   const [addOpen, setAddOpen] = useState(false);
-  const [add, setAdd] = useState({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "" });
+  const [add, setAdd] = useState({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "", Rating: "", OfferTag: "" });
 
   useEffect(() => {
     (async () => {
@@ -103,6 +103,7 @@ export default function ProductsMain() {
     setOpenId(p.ID);
     setEdit({
       Name: p.Name, Price: String(p.Price), OldPrice: p.OldPrice ? String(p.OldPrice) : "",
+      Rating: p.Rating ? String(p.Rating) : "", OfferTag: p.OfferTag || "",
       Size: p.Size || "", Color: p.Color || "", setTo: String(p.Stock), note: "",
       CardBg: p.CardBg || "default", Photo: p.Photo || "",
     });
@@ -129,6 +130,8 @@ export default function ProductsMain() {
         ...(old > price ? { OldPrice: old } : { OldPrice: undefined }),
         Size: edit.Size.trim(), Color: edit.Color.trim(),
         ...(edit.CardBg && edit.CardBg !== "default" ? { CardBg: edit.CardBg } : { CardBg: undefined }),
+        ...((() => { const r = Number(edit.Rating); return Number.isFinite(r) && r > 0 ? { Rating: Math.min(5, Math.round(r * 10) / 10) } : { Rating: undefined }; })()),
+        ...(edit.OfferTag.trim() ? { OfferTag: edit.OfferTag.trim() } : { OfferTag: undefined }),
         ...(edit.Photo.trim() ? { Photo: edit.Photo.trim() } : { Photo: undefined }),
       };
       const merged = page.products.map((x) => (x.ID === p.ID ? edited : x));
@@ -160,13 +163,15 @@ export default function ProductsMain() {
       Size: add.Size.trim() || "Standard", Color: add.Color.trim(),
       Stock: Math.max(0, Math.round(Number(add.Stock) || 0)),
       ...(photo ? { Photo: photo } : {}),
+      ...((() => { const r = Number(add.Rating); return Number.isFinite(r) && r > 0 ? { Rating: Math.min(5, r) } : {}; })()),
+      ...(add.OfferTag.trim() ? { OfferTag: add.OfferTag.trim().slice(0, 30) } : {}),
     };
     setBusy(true);
     try {
       const updated = await patchPageConfig(page.id, { products: [...page.products, product] });
       refreshPage(updated);
       loadMoves(page.id);
-      setAdd({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "" });
+      setAdd({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "", Rating: "", OfferTag: "" });
       setAddOpen(false);
       toast.success(`${name} added to your shop.`);
     } catch (err) {
@@ -269,6 +274,14 @@ export default function ProductsMain() {
                 <label className="block">
                   <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Old price (৳, optional — shows as a saving)</span>
                   <input value={add.OldPrice} onChange={(e) => setAdd({ ...add, OldPrice: e.target.value })} inputMode="numeric" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Rating (0–5, optional — stars on the shop card)</span>
+                  <input value={add.Rating} onChange={(e) => setAdd({ ...add, Rating: e.target.value })} inputMode="decimal" placeholder="e.g. 4.8" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Offer tag (optional — a small tag on the photo)</span>
+                  <input value={add.OfferTag} onChange={(e) => setAdd({ ...add, OfferTag: e.target.value })} maxLength={30} placeholder="e.g. Eid offer" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Starting stock (how many you have)</span>
@@ -426,6 +439,16 @@ export default function ProductsMain() {
                               </div>
                             </div>
                           </div>
+                        </div>
+                        <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                          <label className="block">
+                            <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Rating (0–5 — stars on the shop card)</span>
+                            <input value={edit.Rating} onChange={(e) => setEdit({ ...edit, Rating: e.target.value })} inputMode="decimal" placeholder="e.g. 4.8" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Offer tag (on the photo, e.g. Eid offer)</span>
+                            <input value={edit.OfferTag} onChange={(e) => setEdit({ ...edit, OfferTag: e.target.value })} maxLength={30} placeholder="e.g. Free delivery" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                          </label>
                         </div>
                         <div className="mt-2.5">
                           <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Card background on the shop (this product only)</span>

@@ -20,6 +20,10 @@ export interface PProduct {
   WholesaleNote?: string;
   /** This product's own shop card background (preset key); absent = shop-wide. */
   CardBg?: string;
+  /** Owner-set star rating (0–5) shown on the shop card when set. */
+  Rating?: number;
+  /** Short per-product offer label shown as a tag on the card photo. */
+  OfferTag?: string;
 }
 
 export interface PPageConfig {

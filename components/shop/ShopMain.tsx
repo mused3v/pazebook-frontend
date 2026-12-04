@@ -87,6 +87,54 @@ function StockLine({ p, center }: { p: PProduct; center?: boolean }) {
   );
 }
 
+/* Card furniture shared by every shop layout (owner, 2026-12-04):
+   the rating the owner sets on the product, the product's own offer
+   tag on its photo, and the old price — always crossed and faded
+   ("shady"), never competing with the real price. */
+function Stars({ rating, center }: { rating?: number; center?: boolean }) {
+  if (!rating || rating <= 0) return null;
+  const row = (filled: boolean) => (
+    <span className="flex w-max gap-[1.5px]" aria-hidden>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <svg key={i} className="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill={filled ? "#f0a020" : "#d9dfe8"} aria-hidden><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z" /></svg>
+      ))}
+    </span>
+  );
+  return (
+    <span className={`mt-1.5 flex items-center gap-1.5 ${center ? "justify-center" : ""}`} role="img" aria-label={`Rated ${rating} out of 5`}>
+      <span className="relative inline-flex">
+        {row(false)}
+        <span className="absolute inset-0 overflow-hidden" style={{ width: `${Math.min(100, (rating / 5) * 100)}%` }}>{row(true)}</span>
+      </span>
+      <span className="tnum text-[12px] font-bold text-ink-soft">{rating.toFixed(1)}</span>
+    </span>
+  );
+}
+
+function OfferTag({ tag }: { tag?: string }) {
+  if (!tag) return null;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#f59e0b] px-2 py-[3px] text-[10.5px] font-black uppercase tracking-[0.04em] text-white shadow-sm">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M20.6 13.4L11 3.8A2 2 0 0 0 9.6 3.2H4a1 1 0 0 0-1 1v5.6c0 .5.2 1 .6 1.4l9.6 9.6a2 2 0 0 0 2.8 0l4.6-4.6a2 2 0 0 0 0-2.8zM6.5 8A1.5 1.5 0 1 1 8 6.5 1.5 1.5 0 0 1 6.5 8z" /></svg>
+      {tag}
+    </span>
+  );
+}
+
+function OldPrice({ value, className = "" }: { value: number; className?: string }) {
+  return <span className={`tnum font-medium text-ink-faint line-through decoration-[1.5px] opacity-70 ${className}`}>{bdt(value)}</span>;
+}
+
+function SectionHead({ count }: { count: number }) {
+  return (
+    <div className="mb-5 flex items-baseline gap-3">
+      <h2 className="text-[19px] font-extrabold tracking-tight text-navy-deep">Our products</h2>
+      <span className="tnum text-[13px] font-semibold text-ink-faint">{count} {count === 1 ? "item" : "items"}</span>
+      <span className="h-px flex-1 self-center bg-line" aria-hidden />
+    </div>
+  );
+}
+
 interface OrderDraft {
   product: PProduct;
   wholesale: boolean;
@@ -554,7 +602,9 @@ export default function ShopMain({ slug }: { slug: string }) {
           card, the WHOLE photo on the left — never cropped — with
           the details on the right */}
       {mode === "retail" && isFashion && (
-        <section className="mt-8 grid gap-5 lg:grid-cols-2" aria-label="Products">
+        <section className="mt-10" aria-label="Products">
+          <SectionHead count={products.length} />
+          <div className="grid gap-5 lg:grid-cols-2">
           {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
           {products.map((p) => {
             const cue = stockCue(p);
@@ -568,14 +618,18 @@ export default function ShopMain({ slug }: { slug: string }) {
                   ) : (
                     <span className="absolute inset-0 flex items-center justify-center text-[44px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
                   )}
-                  {saving > 0 && <span className="absolute left-2 top-2 rounded-full bg-[#d92b2b] px-2 py-0.5 text-[11px] font-black text-white shadow">Save {bdt(saving)}</span>}
+                  <span className="absolute left-2 top-2 z-10 flex flex-col items-start gap-1.5">
+                    <OfferTag tag={p.OfferTag} />
+                    {saving > 0 && <span className="rounded-full bg-[#d92b2b] px-2 py-0.5 text-[11px] font-black text-white shadow">Save {bdt(saving)}</span>}
+                  </span>
                 </div>
                 <div className="min-w-0 flex-1 px-4 py-4 sm:px-5 sm:py-5">
                   <h2 className="text-[16.5px] font-extrabold leading-snug text-ink">{p.Name}</h2>
                   {(p.Size || p.Color) && <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
+                  <Stars rating={p.Rating} />
                   <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
                     <span className="tnum text-[21px] font-black text-ink">{bdt(p.Price)}</span>
-                    {saving > 0 && <span className="tnum text-[13.5px] font-medium text-ink-faint line-through">{bdt(p.OldPrice || 0)}</span>}
+                    {saving > 0 && <OldPrice value={p.OldPrice || 0} className="text-[13.5px]" />}
                   </p>
                   <StockLine p={p} />
                   <div className="mt-3.5 flex flex-wrap gap-2">
@@ -590,6 +644,7 @@ export default function ShopMain({ slug }: { slug: string }) {
               </article>
             );
           })}
+          </div>
         </section>
       )}
 
@@ -597,7 +652,9 @@ export default function ShopMain({ slug }: { slug: string }) {
           photo up top on a clean ground, a clear price, and one
           quick cart button */}
       {mode === "retail" && isGadgets && (
-        <section className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3" aria-label="Products">
+        <section className="mt-10" aria-label="Products">
+          <SectionHead count={products.length} />
+          <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
           {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
           {products.map((p) => {
             const cue = stockCue(p);
@@ -612,15 +669,19 @@ export default function ShopMain({ slug }: { slug: string }) {
                   ) : (
                     <span className="absolute inset-0 flex items-center justify-center text-[52px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
                   )}
-                  {pct > 0 && <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[11.5px] font-black text-ink shadow-sm">−{pct}%</span>}
+                  <span className="absolute left-2.5 top-2.5 z-10 flex flex-col items-start gap-1.5">
+                    <OfferTag tag={p.OfferTag} />
+                    {pct > 0 && <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11.5px] font-black text-ink shadow-sm">−{pct}%</span>}
+                  </span>
                 </div>
                 <div className="px-4 py-4 sm:px-5">
                   <h2 className="text-[15.5px] font-bold leading-snug text-ink">{p.Name}</h2>
                   {(p.Size || p.Color) && <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
+                  <Stars rating={p.Rating} />
                   <StockLine p={p} />
                   <div className="mt-3 flex items-end justify-between gap-2">
                     <p className="min-w-0">
-                      {saving > 0 && <span className="tnum block text-[12.5px] font-medium text-ink-faint line-through">{bdt(p.OldPrice || 0)}</span>}
+                      {saving > 0 && <OldPrice value={p.OldPrice || 0} className="block text-[12.5px]" />}
                       <span className="tnum block text-[19px] font-black leading-tight text-ink sm:text-[21px]">{bdt(p.Price)}</span>
                     </p>
                     <button type="button" aria-label={`Add ${p.Name} to cart`} disabled={cue.out} onClick={() => addToCart(p)} className="flex h-11 w-11 flex-none items-center justify-center rounded-[13px] bg-[var(--acc)] text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
@@ -631,6 +692,7 @@ export default function ShopMain({ slug }: { slug: string }) {
               </article>
             );
           })}
+          </div>
         </section>
       )}
 
@@ -654,7 +716,8 @@ export default function ShopMain({ slug }: { slug: string }) {
                       Save<br />{bdt(saving)}
                     </span>
                   )}
-                  <div className="h-[128px] w-[112px] shrink-0 overflow-hidden rounded-[12px] bg-[#f6f4ef] sm:h-[144px] sm:w-[128px]">
+                  <div className="relative h-[128px] w-[112px] shrink-0 overflow-hidden rounded-[12px] bg-[#f6f4ef] sm:h-[144px] sm:w-[128px]">
+                    {p.OfferTag && <span className="absolute left-1.5 top-1.5 z-10"><OfferTag tag={p.OfferTag} /></span>}
                     {p.Photo ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.Photo} alt={p.Name} className="h-full w-full object-contain p-1.5" loading="lazy" />
@@ -663,11 +726,12 @@ export default function ShopMain({ slug }: { slug: string }) {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-[15.5px] font-bold leading-snug text-ink">{p.Name}</h2>
+                    <h2 className={`text-[15.5px] font-bold leading-snug text-ink ${saving > 0 ? "pr-9" : ""}`}>{p.Name}</h2>
                     <p className="mt-0.5 text-[12px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>
+                    <Stars rating={p.Rating} />
                     <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
                       <span className="tnum text-[19px] font-black" style={{ color: acc.base }}>{bdt(p.Price)}</span>
-                      {saving > 0 && <span className="tnum text-[13px] font-medium text-ink-faint line-through">{bdt(p.OldPrice || 0)}</span>}
+                      {saving > 0 && <OldPrice value={p.OldPrice || 0} className="text-[13px]" />}
                     </p>
                     {saving > 0 && <span className="mt-1.5 inline-block rounded-full bg-[#d9f2c2] px-2.5 py-0.5 text-[12px] font-bold text-[#2f6b1f]">Save {bdt(saving)}</span>}
                     <StockLine p={p} />
@@ -687,30 +751,42 @@ export default function ShopMain({ slug }: { slug: string }) {
         </section>
       )}
       {mode === "retail" && !isFashion && !isGadgets && !useList && (
-        <section className={`mt-8 grid sm:grid-cols-2 lg:grid-cols-3 ${shopType === "plants" ? "gap-6" : "gap-5"}`} aria-label="Products">
+        <section className="mt-10" aria-label="Products">
+          <SectionHead count={products.length} />
+          <div className={`grid sm:grid-cols-2 lg:grid-cols-3 ${shopType === "plants" ? "gap-6" : "gap-5"}`}>
           {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
           {products.map((p) => {
             const cue = stockCue(p);
             const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
             return (
-              <article key={p.ID} className={`group ${cardShell(effCardStyle, shopType)} ${cardHex(p) ? "card-on-light" : ""} ${cardHex(p) && effCardStyle === "minimal" ? "rounded-[18px]" : ""}`} style={{ backgroundColor: cardHex(p) }}>
-                <Photo p={p} shape={effPhotoShape} rounded={effCardStyle === "minimal" ? "rounded-[18px]" : ""} />
+              <article key={p.ID} className={`group transition duration-300 hover:-translate-y-[3px] ${cardShell(effCardStyle, shopType)} ${cardHex(p) ? "card-on-light" : ""} ${cardHex(p) && effCardStyle === "minimal" ? "rounded-[18px]" : ""}`} style={{ backgroundColor: cardHex(p) }}>
+                <div className="relative">
+                  <Photo p={p} shape={effPhotoShape} rounded={effCardStyle === "minimal" ? "rounded-[18px]" : ""} />
+                  {p.OfferTag && <span className="absolute left-2.5 top-2.5 z-10"><OfferTag tag={p.OfferTag} /></span>}
+                </div>
                 <div className={`${cardBody(effCardStyle)} ${centered ? "text-center" : ""}`}>
                   <h2 className="text-[16px] font-bold leading-snug text-ink">{p.Name}</h2>
                   <p className={`mt-0.5 text-[12.5px] text-ink-faint ${shopType === "craft" ? "uppercase tracking-[0.06em]" : ""}`}>{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>
+                  <Stars rating={p.Rating} center={centered} />
                   <p className={`mt-2.5 flex flex-wrap items-baseline gap-x-2 ${centered ? "justify-center" : ""}`}>
                     <span className="tnum text-[22px] font-black text-ink">{bdt(p.Price)}</span>
-                    {p.OldPrice && p.OldPrice > p.Price && <span className="tnum text-[14px] font-medium text-ink-faint line-through">{bdt(p.OldPrice)}</span>}
-                    {saving > 0 && <span className="rounded-full bg-mist px-2 py-0.5 text-[11.5px] font-bold text-good">Save {bdt(saving)}</span>}
+                    {p.OldPrice && p.OldPrice > p.Price && <OldPrice value={p.OldPrice} className="text-[14px]" />}
+                    {saving > 0 && <span className="rounded-full bg-[#d9f2c2] px-2 py-0.5 text-[11.5px] font-bold text-[#2f6b1f]">Save {bdt(saving)}</span>}
                   </p>
                   <StockLine p={p} center={centered} />
-                  <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="mt-4 w-full rounded-full bg-[var(--acc)] px-5 py-3 text-[14.5px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
-                    {cue.out ? "Out of stock" : "Order now"}
-                  </button>
+                  <div className="mt-4 flex gap-2">
+                    <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="flex-1 rounded-full bg-[var(--acc)] px-5 py-3 text-[14.5px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                      {cue.out ? "Out of stock" : "Order now"}
+                    </button>
+                    <button type="button" aria-label={`Add ${p.Name} to cart`} disabled={cue.out} onClick={() => addToCart(p)} className="flex w-[48px] flex-none items-center justify-center rounded-full border-[1.5px] transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40" style={{ borderColor: acc.base, color: acc.base }}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" /></svg>
+                    </button>
+                  </div>
                 </div>
               </article>
             );
           })}
+          </div>
         </section>
       )}
 
