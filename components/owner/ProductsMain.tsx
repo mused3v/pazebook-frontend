@@ -7,6 +7,7 @@ import {
   type PPage, type PProduct, type PStockMove,
 } from "@/api-service/api-service";
 import { CARD_BG_OPTIONS } from "@/components/shop/card-bg";
+import { compressImage } from "./compress-image";
 import { ApiError, clearSession } from "@/api-service/interceptor";
 import OwnerNav from "./OwnerNav";
 
@@ -42,8 +43,13 @@ export default function ProductsMain() {
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   const [delConfirm, setDelConfirm] = useState(false);
-  const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string; CardBg: string } | null>(null);
+  const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string; CardBg: string; Photo: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  /* Manual add (owner, 2026-12-04): a plain by-hand form right here in
+     the Products tab — the other doors (photo, paste, import) all
+     live somewhere else, and owners looked for this one first. */
+  const [addOpen, setAddOpen] = useState(false);
+  const [add, setAdd] = useState({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "" });
 
   useEffect(() => {
     (async () => {
@@ -98,7 +104,7 @@ export default function ProductsMain() {
     setEdit({
       Name: p.Name, Price: String(p.Price), OldPrice: p.OldPrice ? String(p.OldPrice) : "",
       Size: p.Size || "", Color: p.Color || "", setTo: String(p.Stock), note: "",
-      CardBg: p.CardBg || "default",
+      CardBg: p.CardBg || "default", Photo: p.Photo || "",
     });
   }
 
@@ -123,6 +129,7 @@ export default function ProductsMain() {
         ...(old > price ? { OldPrice: old } : { OldPrice: undefined }),
         Size: edit.Size.trim(), Color: edit.Color.trim(),
         ...(edit.CardBg && edit.CardBg !== "default" ? { CardBg: edit.CardBg } : { CardBg: undefined }),
+        ...(edit.Photo.trim() ? { Photo: edit.Photo.trim() } : { Photo: undefined }),
       };
       const merged = page.products.map((x) => (x.ID === p.ID ? edited : x));
       const updated = await patchPageConfig(page.id, { products: merged });
@@ -133,6 +140,37 @@ export default function ProductsMain() {
       toast.success(`${name} updated.`);
     } catch {
       toast.error("Could not save. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addProduct() {
+    if (!page || busy) return;
+    const name = add.Name.trim();
+    const price = Math.round(Number(add.Price) || 0);
+    if (!name) { toast.error("Give the product a name."); return; }
+    if (price <= 0) { toast.error("Set a real price — the shop cannot sell a ৳0 product."); return; }
+    const oldPrice = Math.round(Number(add.OldPrice) || 0);
+    const photo = add.Photo.trim();
+    const product: PProduct = {
+      ID: `p-hand-${Date.now().toString(36)}`,
+      Name: name, Price: price,
+      ...(oldPrice > price ? { OldPrice: oldPrice } : {}),
+      Size: add.Size.trim() || "Standard", Color: add.Color.trim(),
+      Stock: Math.max(0, Math.round(Number(add.Stock) || 0)),
+      ...(photo ? { Photo: photo } : {}),
+    };
+    setBusy(true);
+    try {
+      const updated = await patchPageConfig(page.id, { products: [...page.products, product] });
+      refreshPage(updated);
+      loadMoves(page.id);
+      setAdd({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "" });
+      setAddOpen(false);
+      toast.success(`${name} added to your shop.`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not save. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -208,10 +246,80 @@ export default function ProductsMain() {
           {/* Add doors */}
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href="/owner/pos" className="rounded-full border border-accent bg-accent/10 px-3.5 py-1.5 text-[13px] font-bold text-navy-deep transition-colors hover:bg-mist">Sell — point of sale</Link>
+            <button type="button" aria-expanded={addOpen} onClick={() => setAddOpen((v) => !v)} className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors hover:bg-mist ${addOpen ? "border-accent bg-accent/10 text-navy-deep" : "border-line bg-panel text-ink"}`}>Add by hand</button>
             <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("gomostha-ai:open"))} className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Add by photo — gomostha ai</button>
             <Link href="/owner/setup" className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Paste a price list — Page setup</Link>
             <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("gomostha-ai:open"))} className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Import from Facebook — gomostha ai</button>
           </div>
+
+          {/* Manual add form */}
+          {addOpen && (
+            <section className="mt-4 rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-label="Add a product by hand">
+              <h2 className="text-[15px] font-extrabold text-navy-deep">Add a product by hand</h2>
+              <p className="mt-0.5 text-[13px] text-ink-soft">Name it, price it, count the stock — it goes on sale in your shop right away.</p>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Name</span>
+                  <input value={add.Name} onChange={(e) => setAdd({ ...add, Name: e.target.value })} placeholder="e.g. Cotton kurti" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Price (৳)</span>
+                  <input value={add.Price} onChange={(e) => setAdd({ ...add, Price: e.target.value })} inputMode="numeric" placeholder="e.g. 2000" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Old price (৳, optional — shows as a saving)</span>
+                  <input value={add.OldPrice} onChange={(e) => setAdd({ ...add, OldPrice: e.target.value })} inputMode="numeric" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Starting stock (how many you have)</span>
+                  <input value={add.Stock} onChange={(e) => setAdd({ ...add, Stock: e.target.value })} inputMode="numeric" placeholder="e.g. 12" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Sizes (optional)</span>
+                  <input value={add.Size} onChange={(e) => setAdd({ ...add, Size: e.target.value })} placeholder="e.g. M, L, XL" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Colours (optional)</span>
+                  <input value={add.Color} onChange={(e) => setAdd({ ...add, Color: e.target.value })} placeholder="e.g. Red, Green" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                </label>
+              </div>
+              <div className="mt-2.5">
+                <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Photo (optional)</span>
+                <div className="flex items-start gap-2.5">
+                  {add.Photo && (
+                    <div className="h-11 w-11 flex-none overflow-hidden rounded-lg bg-mist ring-1 ring-line">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={add.Photo} alt="" className="h-full w-full object-cover" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <input value={add.Photo.startsWith("data:") ? "" : add.Photo} onChange={(e) => setAdd({ ...add, Photo: e.target.value })} placeholder={add.Photo.startsWith("data:") ? "Photo uploaded — it will be saved with the product" : "Paste a photo link (https://…)"} className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <label htmlFor="add-photo-file" className="cursor-pointer rounded-full border border-line bg-panel px-3 py-1.5 text-[12.5px] font-bold text-ink transition-colors hover:bg-mist">Upload a photo</label>
+                      <input id="add-photo-file" type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        try {
+                          const dataUrl = await compressImage(file);
+                          setAdd((cur) => ({ ...cur, Photo: dataUrl }));
+                        } catch {
+                          toast.error("That photo could not be read. Try another one.");
+                        }
+                      }} />
+                      {add.Photo && (
+                        <button type="button" onClick={() => setAdd({ ...add, Photo: "" })} className="rounded-full border border-line px-3 py-1.5 text-[12.5px] font-bold text-bad">Remove photo</button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-3.5 flex flex-wrap items-center gap-3">
+                <button type="button" disabled={busy} onClick={addProduct} className="rounded-lg bg-accent px-4 py-2 text-[13.5px] font-bold text-accent-ink disabled:opacity-50">Add product</button>
+                <button type="button" disabled={busy} onClick={() => setAddOpen(false)} className="rounded-lg border border-line px-3.5 py-2 text-[13px] font-bold text-ink-soft disabled:opacity-50">Cancel</button>
+              </div>
+            </section>
+          )}
 
           {/* Catalogue */}
           <section className="mt-5 overflow-hidden rounded-2xl border border-line bg-panel">
@@ -285,6 +393,40 @@ export default function ProductsMain() {
                           <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Why is stock changing? (optional — written in the log)</span>
                           <input value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} placeholder="e.g. New stock from supplier, 2 damaged" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
                         </label>
+                        <div className="mt-2.5">
+                          <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Product photo</span>
+                          <div className="flex items-start gap-2.5">
+                            <div className="flex h-14 w-14 flex-none items-center justify-center overflow-hidden rounded-lg bg-panel ring-1 ring-line">
+                              {edit.Photo ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={edit.Photo} alt="" className="h-full w-full object-cover" />
+                              ) : (
+                                <span className="text-[20px] font-black text-line">{(edit.Name || p.Name).charAt(0).toUpperCase()}</span>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <input value={edit.Photo.startsWith("data:") ? "" : edit.Photo} onChange={(e) => setEdit({ ...edit, Photo: e.target.value })} placeholder={edit.Photo.startsWith("data:") ? "Photo uploaded — paste a link to replace it" : "Paste a photo link (https://…)"} className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                                <label htmlFor="edit-photo-file" className="cursor-pointer rounded-full border border-line bg-panel px-3 py-1.5 text-[12.5px] font-bold text-ink transition-colors hover:bg-mist">Upload a photo</label>
+                                <input id="edit-photo-file" type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  e.target.value = "";
+                                  if (!file) return;
+                                  try {
+                                    const dataUrl = await compressImage(file);
+                                    setEdit((cur) => (cur ? { ...cur, Photo: dataUrl } : cur));
+                                    toast.success("Photo ready — Save changes to keep it.");
+                                  } catch {
+                                    toast.error("That photo could not be read. Try another one.");
+                                  }
+                                }} />
+                                {edit.Photo && (
+                                  <button type="button" onClick={() => setEdit({ ...edit, Photo: "" })} className="rounded-full border border-line px-3 py-1.5 text-[12.5px] font-bold text-bad">Remove photo</button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
                         <div className="mt-2.5">
                           <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Card background on the shop (this product only)</span>
                           <div className="flex flex-wrap items-center gap-1.5">
