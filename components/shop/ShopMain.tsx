@@ -16,6 +16,7 @@ import toast from "react-hot-toast";
 import { ApiError } from "@/api-service/interceptor";
 import {
   fetchShop,
+  placeShopCartOrder,
   placeShopOrder,
   unlockWholesale,
   type PProduct,
@@ -107,6 +108,12 @@ export default function ShopMain({ slug }: { slug: string }) {
   const [placing, setPlacing] = useState(false);
   const [done, setDone] = useState<{ orderId: string; total: number } | null>(null);
   const [query, setQuery] = useState("");
+  /* Shop cart (owner's reference cards, 2026-12-04): visitors collect
+     retail products and check out ONCE — one order, priced by the
+     server from the catalogue. */
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [cartOpen, setCartOpen] = useState(false);
+  const cartRef = useRef<HTMLElement | null>(null);
   /* Hero slider (owner, 2026-12-03): with 2+ hero photos the hero is a
      swipeable slider that also moves by itself every 4.5s, until the
      visitor touches it — then it stays in their hands. */
@@ -134,6 +141,20 @@ export default function ShopMain({ slug }: { slug: string }) {
     if (shop.freeDeliveryAbove > 0 && sub >= shop.freeDeliveryAbove) return 0;
     return form.area === "outside" ? shop.deliveryOutside : shop.deliveryInside;
   }, [shop, draft, form.area]);
+
+  const cartItems = useMemo(() => {
+    if (mode !== "retail") return [] as { p: PProduct; qty: number }[];
+    return Object.entries(cart)
+      .map(([id, qty]) => ({ p: products.find((x) => x.ID === id), qty }))
+      .filter((x): x is { p: PProduct; qty: number } => !!x.p && x.qty > 0);
+  }, [cart, products, mode]);
+  const cartCount = cartItems.reduce((a, x) => a + x.qty, 0);
+  const cartSubtotal = cartItems.reduce((a, x) => a + x.p.Price * x.qty, 0);
+  const cartDelivery = !shop || cartItems.length === 0 ? 0 : shop.freeDeliveryAbove > 0 && cartSubtotal >= shop.freeDeliveryAbove ? 0 : form.area === "outside" ? shop.deliveryOutside : shop.deliveryInside;
+  function addToCart(p: PProduct) {
+    setCart((c) => ({ ...c, [p.ID]: (c[p.ID] || 0) + 1 }));
+    toast.success(`${p.Name} — added to your cart`);
+  }
 
   /* Hero photos + card colours live ABOVE the early returns below —
      hooks must run in the same order on every render (shop is null
@@ -199,6 +220,33 @@ export default function ShopMain({ slug }: { slug: string }) {
     }
   }
 
+  async function onPlaceCart() {
+    if (!shop || cartItems.length === 0) return;
+    setPlacing(true);
+    setFieldErrors({});
+    try {
+      const order = await placeShopCartOrder(slug, {
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        address: form.address.trim(),
+        area: form.area,
+        items: cartItems.map((x) => ({ productId: x.p.ID, qty: x.qty })),
+      });
+      setDone({ orderId: order.orderId, total: order.total });
+      setCart({});
+      setCartOpen(false);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        toast.error(err.message);
+        if (err.fieldErrors) setFieldErrors(err.fieldErrors);
+      } else {
+        toast.error("Could not place the order. Please try again.");
+      }
+    } finally {
+      setPlacing(false);
+    }
+  }
+
   if (missing) {
     return (
       <div className="mx-auto max-w-[640px] px-4 py-24 text-center">
@@ -223,10 +271,12 @@ export default function ShopMain({ slug }: { slug: string }) {
   /* Trade templates: each kind of shop presents its goods its own way */
   const shopType = shop.type || "general";
   const isGrocery = shopType === "grocery";
+  const isFashion = shopType === "fashion";
+  const isGadgets = shopType === "gadgets";
   const useList = isGrocery || cardStyle === "bazaar"; // bazaar list cards: grocery always, any shop by choice
-  const centered = shopType === "fashion" || shopType === "beauty";
+  const centered = shopType === "beauty";
   const effCardStyle = shopType === "craft" ? "sharp" : shopType === "beauty" ? "soft" : cardStyle;
-  const effPhotoShape = shopType === "fashion" || shopType === "beauty" ? "portrait" : shopType === "craft" || shopType === "plants" ? "square" : photoShape;
+  const effPhotoShape = shopType === "beauty" ? "portrait" : shopType === "craft" || shopType === "plants" ? "square" : photoShape;
   const shown = query.trim() ? products.filter((p) => p.Name.toLowerCase().includes(query.trim().toLowerCase())) : products;
 
   return (
@@ -349,9 +399,9 @@ export default function ShopMain({ slug }: { slug: string }) {
             </div>
             <button onClick={() => setDraft(null)} className="text-[13px] font-bold text-ink-soft hover:text-ink">Close</button>
           </div>
-          <div className="mt-4 grid gap-4 md:grid-cols-[1fr_300px]">
-            <div className="grid gap-3">
-              <div className="grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-[1fr_300px]">
+            <div className="grid min-w-0 grid-cols-1 gap-3 [&>*]:min-w-0">
+              <div className="grid min-w-0 grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor="co-name">Your name</label>
                   <input id="co-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={`${inputCls} ${fieldErrors.name ? "border-bad" : ""}`} autoComplete="name" />
@@ -402,8 +452,166 @@ export default function ShopMain({ slug }: { slug: string }) {
         </section>
       )}
 
+      {/* Cart checkout — the whole basket placed as ONE order */}
+      {mode === "retail" && cartOpen && cartItems.length > 0 && (
+        <section ref={cartRef} className="mt-6 rounded-[14px] border border-line bg-panel px-5 py-5" aria-label="Your cart">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-[17px] font-extrabold text-navy-deep">Your cart</h2>
+              <p className="mt-0.5 text-[13.5px] text-ink-soft">{cartCount} item{cartCount > 1 ? "s" : ""} — one order, cash on delivery.</p>
+            </div>
+            <button onClick={() => setCartOpen(false)} className="text-[13px] font-bold text-ink-soft hover:text-ink">Close</button>
+          </div>
+          <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-[1fr_300px]">
+            <div className="grid min-w-0 grid-cols-1 content-start gap-3 [&>*]:min-w-0">
+              <ul className="divide-y divide-line rounded-[10px] bg-mist px-4">
+                {cartItems.map(({ p, qty }) => (
+                  <li key={p.ID} className="py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 text-[14.5px] font-bold leading-snug text-ink">{p.Name}</p>
+                      <button aria-label={`Remove ${p.Name} from cart`} onClick={() => setCart((c) => ({ ...c, [p.ID]: 0 }))} className="flex-none text-[13px] font-bold text-bad">Remove</button>
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between gap-3">
+                      <span className="tnum text-[12.5px] text-ink-faint">{bdt(p.Price)} each</span>
+                      <span className="inline-flex flex-none items-center gap-2">
+                        <button aria-label="Less" onClick={() => setCart((c) => ({ ...c, [p.ID]: Math.max(0, qty - 1) }))} className="h-7 w-7 rounded-full border border-line bg-panel font-bold text-ink">−</button>
+                        <span className="tnum w-7 text-center font-bold text-ink">{qty}</span>
+                        <button aria-label="More" onClick={() => setCart((c) => ({ ...c, [p.ID]: qty + 1 }))} className="h-7 w-7 rounded-full border border-line bg-panel font-bold text-ink">+</button>
+                      </span>
+                      <span className="tnum flex-none font-bold text-ink">{bdt(p.Price * qty)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="grid min-w-0 grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor="cart-name">Your name</label>
+                  <input id="cart-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={`${inputCls} ${fieldErrors.name ? "border-bad" : ""}`} autoComplete="name" />
+                  {fieldErrors.name && <p className={errCls}>{fieldErrors.name}</p>}
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor="cart-phone">Phone</label>
+                  <input id="cart-phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={`${inputCls} ${fieldErrors.phone ? "border-bad" : ""}`} inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" />
+                  {fieldErrors.phone && <p className={errCls}>{fieldErrors.phone}</p>}
+                </div>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor="cart-address">Full delivery address</label>
+                <textarea id="cart-address" rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className={`${inputCls} ${fieldErrors.address ? "border-bad" : ""}`} />
+                {fieldErrors.address && <p className={errCls}>{fieldErrors.address}</p>}
+              </div>
+              <div>
+                <span className="mb-1.5 block text-[13px] font-semibold text-ink">Delivery area</span>
+                <div className="inline-flex rounded-full bg-mist p-1">
+                  {(["inside", "outside"] as const).map((a) => (
+                    <button key={a} onClick={() => setForm({ ...form, area: a })} className={`rounded-full px-4 py-1.5 text-[13px] font-bold ${form.area === a ? "bg-panel text-ink ring-1 ring-line" : "text-ink-soft"}`}>
+                      {a === "inside" ? "Inside Dhaka" : "Outside Dhaka"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="h-fit rounded-[10px] bg-mist px-4 py-4 text-[14px]">
+              <dl className="space-y-1.5">
+                <div className="flex justify-between"><dt className="text-ink-soft">Products</dt><dd className="tnum font-semibold text-ink">{bdt(cartSubtotal)}</dd></div>
+                <div className="flex justify-between"><dt className="text-ink-soft">Delivery</dt><dd className="tnum font-semibold text-ink">{cartDelivery === 0 ? "Free" : bdt(cartDelivery)}</dd></div>
+                <div className="flex justify-between border-t border-line pt-2 text-[15px]"><dt className="font-bold text-ink">Pay on delivery</dt><dd className="tnum font-black text-ink">{bdt(cartSubtotal + cartDelivery)}</dd></div>
+              </dl>
+              <button onClick={onPlaceCart} disabled={placing || !form.name.trim() || !form.phone.trim() || !form.address.trim()} className="mt-4 w-full rounded-full bg-[var(--acc)] px-5 py-3 text-[15px] font-bold text-white transition hover:opacity-90 disabled:opacity-50">
+                {placing ? "Placing…" : "Place order — cash on delivery"}
+              </button>
+              <p className="mt-2 text-center text-[12.5px] text-ink-faint">No advance payment. The shop confirms before shipping.</p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* FASHION — the owner's reference card (2026-12-04): a wide
+          card, the WHOLE photo on the left — never cropped — with
+          the details on the right */}
+      {mode === "retail" && isFashion && (
+        <section className="mt-8 grid gap-5 lg:grid-cols-2" aria-label="Products">
+          {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
+          {products.map((p) => {
+            const cue = stockCue(p);
+            const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
+            return (
+              <article key={p.ID} className={`group flex overflow-hidden rounded-[22px] bg-panel shadow-[0_12px_40px_rgba(2,12,36,0.10)] ring-1 ring-line ${cardHex(p) ? "card-on-light" : ""}`} style={{ backgroundColor: cardHex(p) }}>
+                <div className="relative w-[42%] flex-none bg-[#f6f4ef]">
+                  {p.Photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.Photo} alt={p.Name} className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center justify-center text-[44px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
+                  )}
+                  {saving > 0 && <span className="absolute left-2 top-2 rounded-full bg-[#d92b2b] px-2 py-0.5 text-[11px] font-black text-white shadow">Save {bdt(saving)}</span>}
+                </div>
+                <div className="min-w-0 flex-1 px-4 py-4 sm:px-5 sm:py-5">
+                  <h2 className="text-[16.5px] font-extrabold leading-snug text-ink">{p.Name}</h2>
+                  {(p.Size || p.Color) && <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
+                  <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                    <span className="tnum text-[21px] font-black text-ink">{bdt(p.Price)}</span>
+                    {saving > 0 && <span className="tnum text-[13.5px] font-medium text-ink-faint line-through">{bdt(p.OldPrice || 0)}</span>}
+                  </p>
+                  <StockLine p={p} />
+                  <div className="mt-3.5 flex flex-wrap gap-2">
+                    <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="rounded-full bg-[var(--acc)] px-4 py-2 text-[13.5px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                      {cue.out ? "Out of stock" : "Order now"}
+                    </button>
+                    <button disabled={cue.out} onClick={() => addToCart(p)} className="rounded-full border-[1.5px] px-4 py-2 text-[13.5px] font-bold transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40" style={{ borderColor: acc.base, color: acc.base }}>
+                      Add to cart
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      {/* GADGETS — the owner's reference card (2026-12-04): the whole
+          photo up top on a clean ground, a clear price, and one
+          quick cart button */}
+      {mode === "retail" && isGadgets && (
+        <section className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3" aria-label="Products">
+          {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
+          {products.map((p) => {
+            const cue = stockCue(p);
+            const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
+            const pct = saving > 0 && p.OldPrice ? Math.round((saving / p.OldPrice) * 100) : 0;
+            return (
+              <article key={p.ID} className={`group overflow-hidden rounded-[22px] bg-panel shadow-[0_12px_40px_rgba(2,12,36,0.10)] ring-1 ring-line ${cardHex(p) ? "card-on-light" : ""}`} style={{ backgroundColor: cardHex(p) }}>
+                <div className="relative aspect-square w-full bg-[#f6f4ef]">
+                  {p.Photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.Photo} alt={p.Name} className="absolute inset-0 h-full w-full object-contain p-3" loading="lazy" />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center justify-center text-[52px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
+                  )}
+                  {pct > 0 && <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[11.5px] font-black text-ink shadow-sm">−{pct}%</span>}
+                </div>
+                <div className="px-4 py-4 sm:px-5">
+                  <h2 className="text-[15.5px] font-bold leading-snug text-ink">{p.Name}</h2>
+                  {(p.Size || p.Color) && <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
+                  <StockLine p={p} />
+                  <div className="mt-3 flex items-end justify-between gap-2">
+                    <p className="min-w-0">
+                      {saving > 0 && <span className="tnum block text-[12.5px] font-medium text-ink-faint line-through">{bdt(p.OldPrice || 0)}</span>}
+                      <span className="tnum block text-[19px] font-black leading-tight text-ink sm:text-[21px]">{bdt(p.Price)}</span>
+                    </p>
+                    <button type="button" aria-label={`Add ${p.Name} to cart`} disabled={cue.out} onClick={() => addToCart(p)} className="flex h-11 w-11 flex-none items-center justify-center rounded-[13px] bg-[var(--acc)] text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" /></svg>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+
       {/* RETAIL catalogue — the layout follows the shop's trade */}
-      {mode === "retail" && useList && (
+      {mode === "retail" && !isFashion && !isGadgets && useList && (
         <section className="mt-8" aria-label="Products">
           <div className="max-w-[440px]">
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products…" aria-label="Search products" className={inputCls} />
@@ -422,25 +630,31 @@ export default function ShopMain({ slug }: { slug: string }) {
                       Save<br />{bdt(saving)}
                     </span>
                   )}
-                  <div className="h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[12px] bg-mist">
+                  <div className="h-[128px] w-[112px] shrink-0 overflow-hidden rounded-[12px] bg-[#f6f4ef] sm:h-[144px] sm:w-[128px]">
                     {p.Photo ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.Photo} alt={p.Name} className="h-full w-full object-cover" loading="lazy" />
+                      <img src={p.Photo} alt={p.Name} className="h-full w-full object-contain p-1.5" loading="lazy" />
                     ) : (
                       <span className="flex h-full w-full items-center justify-center text-[34px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-[15.5px] font-bold text-ink">{p.Name}</h2>
+                    <h2 className="text-[15.5px] font-bold leading-snug text-ink">{p.Name}</h2>
                     <p className="mt-0.5 text-[12px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>
                     <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
                       <span className="tnum text-[19px] font-black" style={{ color: acc.base }}>{bdt(p.Price)}</span>
                       {saving > 0 && <span className="tnum text-[13px] font-medium text-ink-faint line-through">{bdt(p.OldPrice || 0)}</span>}
                     </p>
+                    {saving > 0 && <span className="mt-1.5 inline-block rounded-full bg-[#d9f2c2] px-2.5 py-0.5 text-[12px] font-bold text-[#2f6b1f]">Save {bdt(saving)}</span>}
                     <StockLine p={p} />
-                    <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="mt-2.5 rounded-full bg-[var(--acc)] px-5 py-2 text-[13.5px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
-                      {cue.out ? "Out of stock" : "Order now"}
-                    </button>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button disabled={cue.out} onClick={() => addToCart(p)} className="rounded-full border-[1.5px] px-3.5 py-2 text-[13px] font-bold transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40" style={{ borderColor: acc.base, color: acc.base }}>
+                        Add To Cart
+                      </button>
+                      <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="rounded-full bg-[var(--acc)] px-4 py-2 text-[13px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                        {cue.out ? "Out of stock" : "Buy now"}
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
@@ -448,7 +662,7 @@ export default function ShopMain({ slug }: { slug: string }) {
           </div>
         </section>
       )}
-      {mode === "retail" && !useList && (
+      {mode === "retail" && !isFashion && !isGadgets && !useList && (
         <section className={`mt-8 grid sm:grid-cols-2 lg:grid-cols-3 ${shopType === "plants" ? "gap-6" : "gap-5"}`} aria-label="Products">
           {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
           {products.map((p) => {
@@ -536,6 +750,14 @@ export default function ShopMain({ slug }: { slug: string }) {
             </>
           )}
         </section>
+      )}
+
+      {/* Cart bar — appears as soon as the basket has anything in it */}
+      {mode === "retail" && cartCount > 0 && !cartOpen && (
+        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-[620px] items-center justify-between gap-3 rounded-full px-5 py-3 text-white shadow-[0_16px_40px_rgba(2,12,36,0.35)]" style={{ background: acc.base }}>
+          <span className="text-[14px] font-bold">{cartCount} item{cartCount > 1 ? "s" : ""} · {bdt(cartSubtotal)}</span>
+          <button onClick={() => { setCartOpen(true); setTimeout(() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} className="rounded-full bg-white/25 px-4 py-1.5 text-[13.5px] font-bold transition hover:bg-white/35">View cart</button>
+        </div>
       )}
 
       <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-[12.5px] text-ink-faint">

@@ -19,6 +19,7 @@ export const SHOP_TYPES: { id: string; name: string; blurb: string }[] = [
   { id: "beauty", name: "Cosmetics & beauty", blurb: "Soft, airy, centred cards with extra-round photos." },
   { id: "plants", name: "Plants & trees", blurb: "Calm and roomy, square photos, gentle spacing." },
   { id: "craft", name: "Handmade & craft", blurb: "Editorial bordered cards — a maker's catalogue feel." },
+  { id: "gadgets", name: "Gadgets & electronics", blurb: "Phones and gear — whole photo on a clean card, clear price, quick cart button." },
 ];
 
 const PREVIEW_ACCENTS: Record<string, { base: string; deep: string }> = {

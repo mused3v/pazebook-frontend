@@ -73,7 +73,7 @@ export interface PPageConfig {
   shopHeroStyle?: "cover" | "clean";
   shopCardStyle?: "soft" | "sharp" | "minimal" | "bazaar";
   shopPhotoShape?: "portrait" | "square";
-  shopType?: "general" | "fashion" | "grocery" | "beauty" | "plants" | "craft";
+  shopType?: "general" | "fashion" | "grocery" | "beauty" | "plants" | "craft" | "gadgets";
   /* Shop extras (2026-12-03) — hero slider photos, offer tags, card colours */
   shopHeroImages?: string[];
   shopOffers?: string[];
@@ -425,6 +425,15 @@ export interface PWholesaleTerms {
 
 export async function fetchShop(slug: string): Promise<{ shop: PShopInfo; products: PProduct[] }> {
   return api(Endpoints.shop(slug));
+}
+
+/* Cart checkout: one order for the whole basket (server prices it). */
+export async function placeShopCartOrder(
+  slug: string,
+  payload: { name: string; phone: string; address: string; area: "inside" | "outside"; items: { productId: string; qty: number }[] },
+): Promise<{ orderId: string; total: number; status: string }> {
+  const j = await api<{ order: { orderId: string; total: number; status: string } }>(Endpoints.shopOrder(slug), { method: "POST", body: JSON.stringify(payload) });
+  return j.order;
 }
 
 export async function unlockWholesale(
