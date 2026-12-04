@@ -279,6 +279,30 @@ export default function ShopMain({ slug }: { slug: string }) {
   const effPhotoShape = shopType === "beauty" ? "portrait" : shopType === "craft" || shopType === "plants" ? "square" : photoShape;
   const shown = query.trim() ? products.filter((p) => p.Name.toLowerCase().includes(query.trim().toLowerCase())) : products;
 
+  /* Subscription ended — the shop is closed (owner, 2026-12-04).
+     Visitors see a polite closed notice, never the catalogue. */
+  if (shop.closed) {
+    return (
+      <div className="mx-auto max-w-[1100px] px-4 py-10 sm:px-6" style={{ "--acc": acc.base, "--acc-deep": acc.deep } as React.CSSProperties}>
+        <header className="rounded-[24px] px-5 py-12 text-center" style={{ background: `color-mix(in srgb, ${acc.base} 9%, transparent)` }}>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: acc.base }}>Shop</p>
+          <h1 className="mt-1.5 text-[28px] font-black tracking-[-0.02em] text-navy-deep sm:text-[32px]">{shop.name}</h1>
+          <p className="mx-auto mt-3 max-w-[46ch] text-[15px] leading-relaxed text-ink-soft">
+            This shop is temporarily closed. Please check back soon — or message the shop on Facebook and they will help you there.
+          </p>
+        </header>
+        <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-[12.5px] text-ink-faint">
+          <span>{shop.name} · Cash on delivery</span>
+          <a href="https://app.gomostha.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-ink-soft transition hover:text-ink">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/gomosto-mark.svg" alt="" className="h-4 w-4 rounded-[4px]" />
+            Powered by gomostha
+          </a>
+        </footer>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-10 sm:px-6" style={{ "--acc": acc.base, "--acc-deep": acc.deep } as React.CSSProperties}>
       {/* Shop hero — photos make a slider; otherwise the owner's chosen style */}

@@ -199,6 +199,32 @@ export default function DashboardMain() {
             </div>
           )}
 
+          {/* Subscription state (owner, 2026-12-04): an ended plan
+              pauses the agent, closes the shop and stops selling —
+              the owner is told plainly, here first. */}
+          {page.subscription && !page.subscription.active && (
+            <section className="mt-5 rounded-2xl border border-bad bg-panel px-4 py-4 sm:px-5" role="alert">
+              <h2 className="text-[15.5px] font-extrabold text-bad">Your subscription has ended</h2>
+              <p className="mt-1 max-w-[68ch] text-[13.5px] leading-relaxed text-ink-soft">
+                Your agent is paused, your shop is closed and selling is off for {page.name}. You can still see
+                all your orders, messages and activity. To switch everything back on, renew — message us at{" "}
+                <span className="font-semibold text-ink">info@gomostha.com</span> and we will restart it as soon
+                as your payment reaches us.
+              </p>
+            </section>
+          )}
+          {page.subscription && page.subscription.active && page.subscription.daysLeft <= 3 && (
+            <section className="mt-5 rounded-2xl border border-warn bg-panel px-4 py-4 sm:px-5">
+              <h2 className="text-[15.5px] font-extrabold text-warn">
+                Your {page.subscription.plan === "trial" ? "free trial" : "subscription"} ends in {page.subscription.daysLeft} day{page.subscription.daysLeft === 1 ? "" : "s"}
+              </h2>
+              <p className="mt-1 max-w-[68ch] text-[13.5px] leading-relaxed text-ink-soft">
+                Renew before it ends so your agent and your shop never stop. Message us at{" "}
+                <span className="font-semibold text-ink">info@gomostha.com</span> to renew {page.name}.
+              </p>
+            </section>
+          )}
+
           {/* Status + numbers */}
           <section className="mt-5 rounded-2xl border border-line bg-panel">
             <div className="px-4 pt-4 sm:px-6 sm:pt-5">

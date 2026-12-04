@@ -86,6 +86,13 @@ export interface PExample {
   Topic?: string;
 }
 
+export interface PSubscription {
+  plan: string;
+  expiresAt: string | null;
+  active: boolean;
+  daysLeft: number;
+}
+
 export interface PPage {
   id: string;
   name: string;
@@ -105,6 +112,7 @@ export interface PPage {
   services: Record<string, boolean>;
   courierConnected?: boolean;
   fbConnected?: boolean;
+  subscription?: PSubscription;
 }
 
 export interface PUsage {
@@ -394,6 +402,7 @@ export async function trackOrder(id: string, orderId: string): Promise<POrder> {
 /* ---------------- Public shop ---------------- */
 
 export interface PShopInfo {
+  closed?: boolean;
   slug: string;
   name: string;
   description: string;
@@ -598,6 +607,13 @@ export async function decideApplication(id: string, decision: "approve" | "rejec
 
 export async function verifyPageAdmin(id: string): Promise<void> {
   await api(Endpoints.adminVerifyPage(id), { method: "POST" });
+}
+
+/* Extend (or end) a Page's subscription — the admin renewal door
+   until online payment exists. Returns the updated Page. */
+export async function extendSubscriptionAdmin(id: string, body: { days?: number; plan?: string; action?: "end" }): Promise<PPage> {
+  const j = await api<{ page: PPage }>(Endpoints.adminSubscription(id), { method: "POST", body: JSON.stringify(body) });
+  return j.page;
 }
 
 export interface PAdminUserPage {

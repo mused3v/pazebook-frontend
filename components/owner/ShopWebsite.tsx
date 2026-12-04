@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { patchPageConfig, type PPage, type PProduct } from "@/api-service/api-service";
 import { CARD_BG_HEX, CARD_BG_OPTIONS } from "@/components/shop/card-bg";
+import { compressImage } from "./compress-image";
 
 export const SHOP_TYPES: { id: string; name: string; blurb: string }[] = [
   { id: "general", name: "General", blurb: "The all-purpose shop — suits anything you sell." },
@@ -266,20 +267,39 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
             <div><label className={labelCls}>Shop tagline (hero line)</label><input value={f.shopTagline} onChange={(e) => set("shopTagline", e.target.value)} className={inputCls} placeholder="e.g. Home & decor for every Bangladeshi home" /></div>
           </div>
           <div className="mt-4">
-            <label className={labelCls}>Hero photos — up to 4 (photo links)</label>
+            <label className={labelCls}>Hero photos — up to 4 (upload your own, or paste a link)</label>
             <div className="space-y-2">
               {f.shopHeroImages.map((u, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <span className="tnum w-5 shrink-0 text-center text-[12.5px] font-bold text-ink-faint">{i + 1}</span>
-                  <input value={u} onChange={(e) => { const next = [...f.shopHeroImages]; next[i] = e.target.value; set("shopHeroImages", next); }} className={inputCls} placeholder="https://…" />
+                  {u.startsWith("data:") && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={u} alt="" className="h-9 w-12 shrink-0 rounded-md object-cover ring-1 ring-line" />
+                  )}
+                  <input value={u.startsWith("data:") ? "" : u} onChange={(e) => { const next = [...f.shopHeroImages]; next[i] = e.target.value; set("shopHeroImages", next); }} className={inputCls} placeholder={u.startsWith("data:") ? "Your uploaded photo — it will show on the shop" : "https://…"} />
                   <button type="button" aria-label={`Remove hero photo ${i + 1}`} onClick={() => set("shopHeroImages", f.shopHeroImages.filter((_, j) => j !== i))} className="shrink-0 rounded-full border border-line px-2.5 py-1.5 text-[12px] font-bold text-bad">Remove</button>
                 </div>
               ))}
               {f.shopHeroImages.length < 4 && (
-                <button type="button" onClick={() => set("shopHeroImages", [...f.shopHeroImages, ""])} className="rounded-full border border-dashed border-line px-3.5 py-1.5 text-[13px] font-bold text-accent">+ Add a hero photo</button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => set("shopHeroImages", [...f.shopHeroImages, ""])} className="rounded-full border border-dashed border-line px-3.5 py-1.5 text-[13px] font-bold text-accent">+ Add a photo link</button>
+                  <label htmlFor="hero-photo-file" className="cursor-pointer rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-bold text-ink transition-colors hover:bg-mist">Upload a photo</label>
+                  <input id="hero-photo-file" type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    try {
+                      const dataUrl = await compressImage(file);
+                      set("shopHeroImages", [...f.shopHeroImages, dataUrl]);
+                      toast.success("Photo added — Save to put it on your shop.");
+                    } catch {
+                      toast.error("That photo could not be read. Try another one.");
+                    }
+                  }} />
+                </div>
               )}
             </div>
-            <p className="mt-1.5 text-[12.5px] text-ink-faint">With 2 or more photos your hero becomes a slider — it moves by itself, and customers can swipe it. With none, your hero wears the colour band.</p>
+            <p className="mt-1.5 text-[12.5px] text-ink-faint">Your own uploaded photos always work. A link to another website&apos;s photo may not — their server can refuse to show it here. With 2 or more photos your hero becomes a slider that moves by itself; with none, your hero wears the colour band.</p>
           </div>
           <div className="mt-4">
             <label className={labelCls}>Offer tags — up to 3 (shown as your shop&apos;s offer section)</label>

@@ -43,4 +43,5 @@ export const Endpoints = {
   adminApplicationDecision: (id: string, decision: "approve" | "reject") =>
     `/admin/applications/${encodeURIComponent(id)}/${decision}`,
   adminVerifyPage: (id: string) => `/admin/pages/${encodeURIComponent(id)}/verify`,
+  adminSubscription: (id: string) => `/admin/pages/${encodeURIComponent(id)}/subscription`,
 } as const;

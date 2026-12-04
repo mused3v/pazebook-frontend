@@ -125,6 +125,15 @@ export default function SellMain() {
         <p className="py-10 text-center text-[14px] text-ink-faint">Loading…</p>
       ) : !page ? (
         <p className="py-10 text-center text-[14px] text-ink-faint">No Page yet — apply or add a Page first.</p>
+      ) : page.subscription && !page.subscription.active ? (
+        <section className="rounded-2xl border border-bad bg-panel px-4 py-8 text-center sm:px-6">
+          <h2 className="text-[18px] font-extrabold text-bad">Selling is paused</h2>
+          <p className="mx-auto mt-1.5 max-w-[52ch] text-[14px] leading-relaxed text-ink-soft">
+            The subscription for {page.name} has ended, so manual selling is off. Your products, orders and
+            customers are all still here to see. Renew — message us at{" "}
+            <span className="font-semibold text-ink">info@gomostha.com</span> — and selling switches back on.
+          </p>
+        </section>
       ) : done ? (
         <section className="rounded-2xl border border-line bg-panel px-4 py-8 text-center sm:px-6">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-good/10 text-[22px] font-extrabold text-good">✓</div>

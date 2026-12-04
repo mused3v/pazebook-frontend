@@ -13,7 +13,7 @@ import {
   decideApplication,
   fetchAdminApplications,
   fetchAdminOverview,
-  fetchAdminPageDetail,
+  extendSubscriptionAdmin, fetchAdminPageDetail,
   fetchAdminPages,
   fetchAdminUsers,
   type PAdminPageDetail,
@@ -46,6 +46,33 @@ export default function AdminMain() {
   const [busyId, setBusyId] = useState("");
   const [detail, setDetail] = useState<PAdminPageDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [subBusy, setSubBusy] = useState(false);
+  async function renewSub(days: number, plan: string) {
+    if (!detail) return;
+    setSubBusy(true);
+    try {
+      await extendSubscriptionAdmin(detail.page.id, { days, plan });
+      setDetail(await fetchAdminPageDetail(detail.page.id));
+      toast.success(`Subscription extended by ${days} days`);
+    } catch {
+      toast.error("Could not update the subscription.");
+    } finally {
+      setSubBusy(false);
+    }
+  }
+  async function endSub() {
+    if (!detail) return;
+    setSubBusy(true);
+    try {
+      await extendSubscriptionAdmin(detail.page.id, { action: "end" });
+      setDetail(await fetchAdminPageDetail(detail.page.id));
+      toast.success("Subscription ended — agent paused, shop closed, selling off");
+    } catch {
+      toast.error("Could not update the subscription.");
+    } finally {
+      setSubBusy(false);
+    }
+  }
   const [openUser, setOpenUser] = useState("");
 
   const load = useCallback(async () => {
@@ -151,6 +178,23 @@ export default function AdminMain() {
                 <Fact k="Courier (Steadfast)" v={detail.page.courierConnected ? "Connected" : "Not connected"} />
                 <Fact k="Usage" v={`${detail.usage.events} events · ${detail.usage.taps} taps · ${detail.usage.geminiCalls} AI replies · ${detail.usage.orders} orders (${bdt(detail.usage.orderValueBDT)})`} />
               </dl>
+            </section>
+
+            <section className="rounded-2xl border border-line bg-panel px-5 py-4 sm:px-6">
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Subscription</h3>
+              <dl className="mt-1 divide-y divide-line text-[14px]">
+                <Fact k="Plan" v={detail.page.subscription?.plan || "—"} />
+                <Fact k="Status" v={detail.page.subscription ? (detail.page.subscription.active ? "Active" : "ENDED — agent paused, shop closed, selling off") : "—"} />
+                <Fact k="Ends" v={detail.page.subscription?.expiresAt ? new Date(detail.page.subscription.expiresAt).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", year: "numeric" }) : "—"} />
+                <Fact k="Days left" v={detail.page.subscription ? String(detail.page.subscription.daysLeft) : "—"} />
+              </dl>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button disabled={subBusy} onClick={() => renewSub(14, "trial")} className="rounded-full border border-line px-3.5 py-1.5 text-[12.5px] font-bold text-ink transition hover:bg-mist disabled:opacity-50">+14 days trial</button>
+                <button disabled={subBusy} onClick={() => renewSub(30, "monthly")} className="rounded-full border border-line px-3.5 py-1.5 text-[12.5px] font-bold text-ink transition hover:bg-mist disabled:opacity-50">+30 days monthly</button>
+                <button disabled={subBusy} onClick={() => renewSub(365, "yearly")} className="rounded-full border border-line px-3.5 py-1.5 text-[12.5px] font-bold text-ink transition hover:bg-mist disabled:opacity-50">+365 days yearly</button>
+                <button disabled={subBusy} onClick={endSub} className="rounded-full border border-bad px-3.5 py-1.5 text-[12.5px] font-bold text-bad transition hover:bg-bad/10 disabled:opacity-50">End now</button>
+              </div>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-ink-faint">Added days stack onto the current end date when it is still in the future. Ending a subscription pauses the agent, closes the shop and stops selling — the owner keeps read access.</p>
             </section>
 
             <section className="rounded-2xl border border-line bg-panel px-5 py-4 sm:px-6">

@@ -87,6 +87,43 @@ export default function SettingsMain() {
         </div>
       </section>
 
+      {/* Subscription — one per Page; the owner always sees where they stand */}
+      <section className="mt-6 rounded-2xl border border-line bg-panel px-5 py-5 sm:px-6">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Subscription</div>
+        <h2 className="mt-1 text-[17px] font-extrabold text-navy-deep">Your plan</h2>
+        {pages.length === 0 ? (
+          <p className="mt-3 text-[14px] text-ink-soft">No Page yet.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line">
+            {pages.map((p) => {
+              const sub = p.subscription;
+              const ends = sub?.expiresAt ? new Date(sub.expiresAt).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", year: "numeric" }) : null;
+              return (
+                <li key={p.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3">
+                  <span className="text-[14.5px] font-bold text-ink">{p.name}</span>
+                  {sub ? (
+                    <>
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-bold ${sub.active ? "bg-good/10 text-good" : "bg-bad/10 text-bad"}`}>
+                        {sub.active ? (sub.plan === "trial" ? "Free trial" : "Active") : "Ended"}
+                      </span>
+                      <span className="text-[13px] text-ink-soft">
+                        {sub.active ? `${sub.daysLeft} day${sub.daysLeft === 1 ? "" : "s"} left${ends ? ` · ends ${ends}` : ""}` : ends ? `Ended on ${ends}` : "Ended"}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[13px] text-ink-soft">—</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="mt-3 max-w-[62ch] text-[13px] leading-relaxed text-ink-faint">
+          When a subscription ends, that Page&apos;s agent pauses, its shop closes and selling stops — you can
+          still see everything. To renew, message us at <span className="font-semibold text-ink-soft">info@gomostha.com</span>.
+        </p>
+      </section>
+
       {/* Security */}
       <section className="mt-6 rounded-2xl border border-line bg-panel px-5 py-5 sm:px-6">
         <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Security</div>
