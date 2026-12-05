@@ -208,6 +208,7 @@ export default function ShopMain({ slug }: { slug: string }) {
      server from the catalogue. */
   const [cart, setCart] = useState<Record<string, { qty: number; size?: string; color?: string }>>({});
   const [cartOpen, setCartOpen] = useState(false);
+  const [activeCat, setActiveCat] = useState("All");
   /* Fashion detail view (owner's reference pages, 2026-12-05): tapping
      a fashion card's photo or name opens the full product view. */
   const [detail, setDetail] = useState<PProduct | null>(null);
@@ -432,7 +433,12 @@ export default function ShopMain({ slug }: { slug: string }) {
   const centered = shopType === "beauty";
   const effCardStyle = shopType === "craft" ? "sharp" : shopType === "beauty" ? "soft" : cardStyle;
   const effPhotoShape = shopType === "beauty" ? "portrait" : shopType === "craft" || shopType === "plants" ? "square" : photoShape;
-  const shown = query.trim() ? products.filter((p) => p.Name.toLowerCase().includes(query.trim().toLowerCase())) : products;
+  /* Category filter (owner, 2026-12-05): the owner's created
+     categories that actually hold products become the shop's filter
+     row; every retail template renders the filtered list. */
+  const shopCats = (shop.categories || []).filter((c) => products.some((p) => p.Category === c));
+  const visibleProducts = activeCat === "All" ? products : products.filter((p) => p.Category === activeCat);
+  const shown = query.trim() ? visibleProducts.filter((p) => p.Name.toLowerCase().includes(query.trim().toLowerCase())) : visibleProducts;
 
   /* Subscription ended — the shop is closed (owner, 2026-12-04).
      Visitors see a polite closed notice, never the catalogue. */
@@ -542,6 +548,20 @@ export default function ShopMain({ slug }: { slug: string }) {
         )}
         <span className="rounded-full bg-mist px-3 py-1.5"><span className="text-ink-faint">Payment </span><span className="font-semibold text-ink">Cash on delivery</span></span>
       </div>
+
+      {/* Category filter — the owner's created categories */}
+      {mode === "retail" && shopCats.length > 0 && (
+        <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4" role="tablist" aria-label="Product categories">
+          {["All", ...shopCats].map((c) => (
+            <button key={c} type="button" role="tab" aria-selected={activeCat === c} onClick={() => setActiveCat(c)} className={`flex-none whitespace-nowrap rounded-full px-4 py-2 text-[13.5px] font-bold transition ${activeCat === c ? "bg-[var(--acc)] text-white" : "border border-line bg-panel text-ink-soft hover:text-ink"}`}>
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === "retail" && activeCat !== "All" && visibleProducts.length === 0 && (
+        <p className="mt-8 text-[15px] text-ink-soft">No products in “{activeCat}” yet.</p>
+      )}
 
       {/* Mode switch */}
       {shop.wholesaleEnabled && (
@@ -791,7 +811,7 @@ export default function ShopMain({ slug }: { slug: string }) {
           <h2 className="text-[24px] font-normal text-ink">Our products</h2>
           <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
           {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
-          {products.map((p) => {
+          {visibleProducts.map((p) => {
             const cue = stockCue(p);
             return (
               <article key={p.ID} className="group">
@@ -839,10 +859,10 @@ export default function ShopMain({ slug }: { slug: string }) {
           quick cart button */}
       {mode === "retail" && isGadgets && (
         <section className="mt-10" aria-label="Products">
-          <SectionHead count={products.length} />
+          <SectionHead count={visibleProducts.length} />
           <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
           {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
-          {products.map((p) => {
+          {visibleProducts.map((p) => {
             const cue = stockCue(p);
             const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
             const pct = saving > 0 && p.OldPrice ? Math.round((saving / p.OldPrice) * 100) : 0;
@@ -940,10 +960,10 @@ export default function ShopMain({ slug }: { slug: string }) {
       )}
       {mode === "retail" && !isFashion && !isGadgets && !useList && (
         <section className="mt-10" aria-label="Products">
-          <SectionHead count={products.length} />
+          <SectionHead count={visibleProducts.length} />
           <div className={`grid sm:grid-cols-2 lg:grid-cols-3 ${shopType === "plants" ? "gap-6" : "gap-5"}`}>
           {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
-          {products.map((p) => {
+          {visibleProducts.map((p) => {
             const cue = stockCue(p);
             const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
             return (

@@ -24,6 +24,8 @@ export interface PProduct {
   Rating?: number;
   /** Short per-product offer label shown as a tag on the card photo. */
   OfferTag?: string;
+  /** Shop category this product belongs to (owner-created list). */
+  Category?: string;
 }
 
 export interface PPageConfig {
@@ -85,6 +87,7 @@ export interface PPageConfig {
   shopOfferTag?: string;
   shopReviewsEnabled?: boolean;
   shopReviewsCount?: number;
+  shopCategories?: string[];
 }
 
 export interface PExample {
@@ -443,6 +446,7 @@ export interface PShopInfo {
   offerTag?: string;
   reviewsEnabled?: boolean;
   reviewsCount?: number;
+  categories?: string[];
 }
 
 export interface PWholesaleTerms {

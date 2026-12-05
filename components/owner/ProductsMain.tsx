@@ -43,13 +43,14 @@ export default function ProductsMain() {
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   const [delConfirm, setDelConfirm] = useState(false);
-  const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string; CardBg: string; Photo: string; Rating: string; OfferTag: string } | null>(null);
+  const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string; CardBg: string; Photo: string; Rating: string; OfferTag: string; Category: string } | null>(null);
   const [busy, setBusy] = useState(false);
   /* Manual add (owner, 2026-12-04): a plain by-hand form right here in
      the Products tab — the other doors (photo, paste, import) all
      live somewhere else, and owners looked for this one first. */
   const [addOpen, setAddOpen] = useState(false);
-  const [add, setAdd] = useState({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "", Rating: "", OfferTag: "" });
+  const [add, setAdd] = useState({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "", Rating: "", OfferTag: "", Category: "" });
+  const [newCat, setNewCat] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -105,7 +106,7 @@ export default function ProductsMain() {
       Name: p.Name, Price: String(p.Price), OldPrice: p.OldPrice ? String(p.OldPrice) : "",
       Rating: p.Rating ? String(p.Rating) : "", OfferTag: p.OfferTag || "",
       Size: p.Size || "", Color: p.Color || "", setTo: String(p.Stock), note: "",
-      CardBg: p.CardBg || "default", Photo: p.Photo || "",
+      CardBg: p.CardBg || "default", Photo: p.Photo || "", Category: p.Category || "",
     });
   }
 
@@ -133,6 +134,7 @@ export default function ProductsMain() {
         ...((() => { const r = Number(edit.Rating); return Number.isFinite(r) && r > 0 ? { Rating: Math.min(5, Math.round(r * 10) / 10) } : { Rating: undefined }; })()),
         ...(edit.OfferTag.trim() ? { OfferTag: edit.OfferTag.trim() } : { OfferTag: undefined }),
         ...(edit.Photo.trim() ? { Photo: edit.Photo.trim() } : { Photo: undefined }),
+        ...(edit.Category ? { Category: edit.Category } : { Category: undefined }),
       };
       const merged = page.products.map((x) => (x.ID === p.ID ? edited : x));
       const updated = await patchPageConfig(page.id, { products: merged });
@@ -165,13 +167,14 @@ export default function ProductsMain() {
       ...(photo ? { Photo: photo } : {}),
       ...((() => { const r = Number(add.Rating); return Number.isFinite(r) && r > 0 ? { Rating: Math.min(5, r) } : {}; })()),
       ...(add.OfferTag.trim() ? { OfferTag: add.OfferTag.trim().slice(0, 30) } : {}),
+      ...(add.Category ? { Category: add.Category } : {}),
     };
     setBusy(true);
     try {
       const updated = await patchPageConfig(page.id, { products: [...page.products, product] });
       refreshPage(updated);
       loadMoves(page.id);
-      setAdd({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "", Rating: "", OfferTag: "" });
+      setAdd({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "", Rating: "", OfferTag: "", Category: "" });
       setAddOpen(false);
       toast.success(`${name} added to your shop.`);
     } catch (err) {
@@ -194,6 +197,21 @@ export default function ProductsMain() {
       toast.success(`${p.Name} deleted — out of your shop and your agent's offers. Old orders stay in your history.`);
     } catch {
       toast.error("Could not delete. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const categories = page?.config.shopCategories ?? [];
+  async function saveCategories(next: string[]) {
+    if (!page || busy) return;
+    setBusy(true);
+    try {
+      const updated = await patchPageConfig(page.id, { shopCategories: next });
+      refreshPage(updated);
+      toast.success("Categories saved.");
+    } catch {
+      toast.error("Could not save categories. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -257,6 +275,25 @@ export default function ProductsMain() {
             <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("gomostha-ai:open"))} className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Import from Facebook — gomostha ai</button>
           </div>
 
+          {/* Categories — created by the owner; products join one, the shop filters by them */}
+          <section className="mt-4 rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-label="Product categories">
+            <h2 className="text-[15px] font-extrabold text-navy-deep">Categories</h2>
+            <p className="mt-0.5 text-[13px] text-ink-soft">Create your shop&apos;s categories here — then put each product in one (in Add by hand or Manage). Your shop shows a category row so customers can filter.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {categories.map((c) => (
+                <span key={c} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-mist px-3 py-1.5 text-[13px] font-semibold text-ink">
+                  {c}
+                  <button type="button" aria-label={`Remove category ${c}`} disabled={busy} onClick={() => saveCategories(categories.filter((x) => x !== c))} className="text-[14px] font-bold leading-none text-bad">×</button>
+                </span>
+              ))}
+              {categories.length === 0 && <span className="text-[13px] text-ink-faint">No categories yet.</span>}
+            </div>
+            <div className="mt-3 flex max-w-[420px] gap-2">
+              <input value={newCat} onChange={(e) => setNewCat(e.target.value)} maxLength={40} placeholder="e.g. Kurti, Three-piece, Saree" className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+              <button type="button" disabled={busy || !newCat.trim()} onClick={() => { const v = newCat.trim(); if (!v) return; if (categories.some((x) => x.toLowerCase() === v.toLowerCase())) { toast.error("That category already exists."); return; } setNewCat(""); saveCategories([...categories, v]); }} className="flex-none rounded-full bg-accent px-4 py-2 text-[13.5px] font-bold text-white transition hover:opacity-90 disabled:opacity-50">Add</button>
+            </div>
+          </section>
+
           {/* Manual add form */}
           {addOpen && (
             <section className="mt-4 rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-label="Add a product by hand">
@@ -282,6 +319,13 @@ export default function ProductsMain() {
                 <label className="block">
                   <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Offer tag (optional — a small tag on the photo)</span>
                   <input value={add.OfferTag} onChange={(e) => setAdd({ ...add, OfferTag: e.target.value })} maxLength={30} placeholder="e.g. Eid offer" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Category (optional)</span>
+                  <select value={add.Category} onChange={(e) => setAdd({ ...add, Category: e.target.value })} className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]">
+                    <option value="">No category</option>
+                    {categories.map((c) => (<option key={c} value={c}>{c}</option>))}
+                  </select>
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Starting stock (how many you have)</span>
@@ -448,6 +492,15 @@ export default function ProductsMain() {
                           <label className="block">
                             <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Offer tag (on the photo, e.g. Eid offer)</span>
                             <input value={edit.OfferTag} onChange={(e) => setEdit({ ...edit, OfferTag: e.target.value })} maxLength={30} placeholder="e.g. Free delivery" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                          </label>
+                        </div>
+                        <div className="mt-2.5">
+                          <label className="block">
+                            <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Category</span>
+                            <select value={edit.Category} onChange={(e) => setEdit({ ...edit, Category: e.target.value })} className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]">
+                              <option value="">No category</option>
+                              {categories.map((c) => (<option key={c} value={c}>{c}</option>))}
+                            </select>
                           </label>
                         </div>
                         <div className="mt-2.5">
