@@ -427,6 +427,7 @@ export interface PShopInfo {
   heroImages?: string[];
   offers?: string[];
   cardBg?: string;
+  returnPolicy?: string;
 }
 
 export interface PWholesaleTerms {

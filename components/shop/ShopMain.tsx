@@ -205,6 +205,17 @@ export default function ShopMain({ slug }: { slug: string }) {
      server from the catalogue. */
   const [cart, setCart] = useState<Record<string, { qty: number; size?: string; color?: string }>>({});
   const [cartOpen, setCartOpen] = useState(false);
+  /* Fashion detail view (owner's reference pages, 2026-12-05): tapping
+     a fashion card's photo or name opens the full product view. */
+  const [detail, setDetail] = useState<PProduct | null>(null);
+  const detailRef = useRef<HTMLElement | null>(null);
+  const [wish, setWish] = useState<Set<string>>(new Set());
+  const openDetail = (p: PProduct) => {
+    setDetail(p);
+    setTimeout(() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+  const toggleWish = (id: string) =>
+    setWish((w) => { const n = new Set(w); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   /* The customer's size/colour pick per product (card + checkout share it). */
   const [sel, setSel] = useState<Record<string, { size?: string; color?: string }>>({});
   const pickOf = (p: PProduct) => {
@@ -665,45 +676,99 @@ export default function ShopMain({ slug }: { slug: string }) {
       {/* FASHION — the owner's reference card (2026-12-04): a wide
           card, the WHOLE photo on the left — never cropped — with
           the details on the right */}
+      {mode === "retail" && isFashion && detail && (
+        <section ref={detailRef} className="mt-8 scroll-mt-4 overflow-hidden rounded-[22px] bg-panel shadow-[0_12px_40px_rgba(2,12,36,0.10)] ring-1 ring-line" aria-label="Product details">
+          <div className="grid md:grid-cols-2">
+            <div className="relative aspect-[3/4] bg-[#f6f4ef] md:aspect-auto md:min-h-[520px]">
+              {detail.Photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={detail.Photo} alt={detail.Name} className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <span className="absolute inset-0 flex items-center justify-center text-[72px] font-black text-line">{detail.Name.charAt(0).toUpperCase()}</span>
+              )}
+              <span className="absolute left-3 top-3 z-10 flex flex-col items-start gap-1.5">
+                <OfferTag tag={detail.OfferTag} />
+                {detail.OldPrice && detail.OldPrice > detail.Price ? <span className="rounded-[6px] bg-[#c8102e] px-2 py-1 text-[12px] font-black text-white">−{Math.round(((detail.OldPrice - detail.Price) / detail.OldPrice) * 100)}%</span> : null}
+              </span>
+              <button type="button" aria-label="Save to wishlist" aria-pressed={wish.has(detail.ID)} onClick={() => toggleWish(detail.ID)} className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-md transition hover:scale-105">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill={wish.has(detail.ID) ? "#e0245e" : "none"} stroke={wish.has(detail.ID) ? "#e0245e" : "#33475c"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19.8 5.1a5 5 0 0 0-7.1 0l-.7.7-.7-.7a5 5 0 1 0-7.1 7.1l7.8 7.8 7.8-7.8a5 5 0 0 0 0-7.1z" /></svg>
+              </button>
+            </div>
+            <div className="relative px-5 py-6 sm:px-7">
+              <button onClick={() => setDetail(null)} className="absolute right-4 top-4 text-[13px] font-bold text-ink-soft hover:text-ink">Close</button>
+              <h2 className="pr-14 text-[22px] font-extrabold leading-snug text-ink">{detail.Name}</h2>
+              <Stars rating={detail.Rating} />
+              <p className="mt-3 flex flex-wrap items-baseline gap-x-2.5">
+                <span className="tnum text-[30px] font-black leading-none" style={{ color: acc.base }}>{bdt(detail.Price)}</span>
+                {detail.OldPrice && detail.OldPrice > detail.Price && <OldPrice value={detail.OldPrice} className="text-[16px]" />}
+                {detail.OldPrice && detail.OldPrice > detail.Price && <span className="text-[15px] font-black text-[#c8102e]">−{Math.round(((detail.OldPrice - detail.Price) / detail.OldPrice) * 100)}%</span>}
+              </p>
+              <VariantPick p={detail} size={pickOf(detail).size} color={pickOf(detail).color} onPick={onPick(detail)} accent={acc.base} />
+              <StockLine p={detail} />
+              <div className="mt-5 space-y-2.5">
+                <button disabled={detail.Stock <= 0} onClick={() => addToCart(detail)} className="w-full rounded-full bg-[#141414] px-5 py-3.5 text-[15px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                  {detail.Stock <= 0 ? "Out of stock" : "Add to cart"}
+                </button>
+                <button disabled={detail.Stock <= 0} onClick={() => { setDraft({ product: detail, wholesale: false, qty: 1 }); setDetail(null); setTimeout(() => document.querySelector('[aria-label="Checkout"]')?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} className="w-full rounded-full bg-[var(--acc)] px-5 py-3.5 text-[15px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                  Order now — cash on delivery
+                </button>
+              </div>
+              <dl className="mt-6 divide-y divide-line border-t border-line text-[13.5px]">
+                <div className="flex gap-2.5 py-2.5"><dt className="w-28 flex-none font-semibold text-ink-faint">Delivery</dt><dd className="text-ink-soft">Inside Dhaka {bdt(shop.deliveryInside)}{shop.deliveryEtaInside ? ` · ${shop.deliveryEtaInside}` : ""} — outside {bdt(shop.deliveryOutside)}{shop.deliveryEtaOutside ? ` · ${shop.deliveryEtaOutside}` : ""}</dd></div>
+                {shop.freeDeliveryAbove > 0 && <div className="flex gap-2.5 py-2.5"><dt className="w-28 flex-none font-semibold text-ink-faint">Free delivery</dt><dd className="text-ink-soft">On orders over {bdt(shop.freeDeliveryAbove)}</dd></div>}
+                <div className="flex gap-2.5 py-2.5"><dt className="w-28 flex-none font-semibold text-ink-faint">Payment</dt><dd className="text-ink-soft">Cash on delivery — pay when your order arrives</dd></div>
+                {shop.returnPolicy && <div className="flex gap-2.5 py-2.5"><dt className="w-28 flex-none font-semibold text-ink-faint">Returns</dt><dd className="text-ink-soft">{shop.returnPolicy}</dd></div>}
+                {shop.description && <div className="flex gap-2.5 py-2.5"><dt className="w-28 flex-none font-semibold text-ink-faint">About</dt><dd className="text-ink-soft">{shop.description}</dd></div>}
+              </dl>
+            </div>
+          </div>
+        </section>
+      )}
+
       {mode === "retail" && isFashion && (
         <section className="mt-10" aria-label="Products">
           <SectionHead count={products.length} />
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
           {products.length === 0 && <p className="text-[15px] text-ink-soft">No products yet — the shop is still stocking its shelves.</p>}
           {products.map((p) => {
             const cue = stockCue(p);
             const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
+            const pct = saving > 0 && p.OldPrice ? Math.round((saving / p.OldPrice) * 100) : 0;
             return (
-              <article key={p.ID} className={`group flex flex-col overflow-hidden rounded-[22px] bg-panel shadow-[0_12px_40px_rgba(2,12,36,0.10)] ring-1 ring-line sm:flex-row ${cardHex(p) ? "card-on-light" : ""}`} style={{ backgroundColor: cardHex(p) }}>
-                <div className="relative h-[300px] w-full flex-none bg-[#f6f4ef] sm:h-auto sm:w-[42%]">
+              <article key={p.ID} className={`group overflow-hidden rounded-[18px] bg-panel shadow-[0_8px_30px_rgba(2,12,36,0.08)] ring-1 ring-line transition duration-300 hover:-translate-y-[3px] ${cardHex(p) ? "card-on-light" : ""}`} style={{ backgroundColor: cardHex(p) }}>
+                <div className="relative aspect-[3/4] w-full cursor-pointer bg-[#f6f4ef]" onClick={() => openDetail(p)} role="button" aria-label={`View ${p.Name}`}>
                   {p.Photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.Photo} alt={p.Name} className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
+                    <img src={p.Photo} alt={p.Name} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" loading="lazy" />
                   ) : (
-                    <span className="absolute inset-0 flex items-center justify-center text-[44px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
+                    <span className="absolute inset-0 flex items-center justify-center text-[52px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
                   )}
-                  <span className="absolute left-2 top-2 z-10 flex flex-col items-start gap-1.5">
-                    <OfferTag tag={p.OfferTag} />
-                    {saving > 0 && <span className="rounded-full bg-[#d92b2b] px-2 py-0.5 text-[11px] font-black text-white shadow">Save {bdt(saving)}</span>}
-                  </span>
+                  {p.OfferTag && <span className="absolute left-2.5 top-2.5 z-10"><OfferTag tag={p.OfferTag} /></span>}
+                  <button type="button" aria-label="Save to wishlist" aria-pressed={wish.has(p.ID)} onClick={(e) => { e.stopPropagation(); toggleWish(p.ID); }} className="absolute right-2.5 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-md transition hover:scale-105">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill={wish.has(p.ID) ? "#e0245e" : "none"} stroke={wish.has(p.ID) ? "#e0245e" : "#33475c"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19.8 5.1a5 5 0 0 0-7.1 0l-.7.7-.7-.7a5 5 0 1 0-7.1 7.1l7.8 7.8 7.8-7.8a5 5 0 0 0 0-7.1z" /></svg>
+                  </button>
+                  {pct > 0 && <span className="absolute bottom-2.5 left-2.5 z-10 rounded-[6px] bg-[#c8102e] px-2 py-1 text-[12px] font-black text-white">−{pct}%</span>}
                 </div>
-                <div className="min-w-0 flex-1 px-4 py-4 sm:px-5 sm:py-5">
-                  <h2 className="text-[16.5px] font-extrabold leading-snug text-ink">{p.Name}</h2>
-                  {(sizeOptions(p).length > 0 || colorOptions(p).length > 0)
-                    ? <VariantPick p={p} size={pickOf(p).size} color={pickOf(p).color} onPick={onPick(p)} accent={acc.base} />
-                    : (p.Size || p.Color) && <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
+                <div className="px-4 py-4">
+                  <button type="button" onClick={() => openDetail(p)} className="block w-full text-left">
+                    <h2 className="line-clamp-2 text-[15.5px] font-bold leading-snug text-ink">{p.Name}</h2>
+                  </button>
                   <Stars rating={p.Rating} />
                   <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
-                    <span className="tnum text-[21px] font-black text-ink">{bdt(p.Price)}</span>
+                    <span className="tnum text-[19px] font-black" style={{ color: acc.base }}>{bdt(p.Price)}</span>
                     {saving > 0 && <OldPrice value={p.OldPrice || 0} className="text-[13.5px]" />}
+                    {pct > 0 && <span className="text-[13px] font-black text-[#c8102e]">−{pct}%</span>}
                   </p>
+                  {(sizeOptions(p).length > 0 || colorOptions(p).length > 0)
+                    ? <VariantPick p={p} size={pickOf(p).size} color={pickOf(p).color} onPick={onPick(p)} accent={acc.base} />
+                    : (p.Size || p.Color) && <p className="mt-1 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
                   <StockLine p={p} />
-                  <div className="mt-4 flex gap-2">
-                    <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="flex-1 rounded-full bg-[var(--acc)] px-4 py-2.5 text-[13.5px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none sm:px-5">
+                  <div className="mt-3.5 flex gap-2">
+                    <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="flex-1 rounded-full bg-[var(--acc)] px-4 py-2.5 text-[13.5px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
                       {cue.out ? "Out of stock" : "Order now"}
                     </button>
-                    <button disabled={cue.out} onClick={() => addToCart(p)} className="flex-1 rounded-full border-[1.5px] px-4 py-2.5 text-[13.5px] font-bold transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none sm:px-5" style={{ borderColor: acc.base, color: acc.base }}>
-                      Add to cart
+                    <button type="button" aria-label={`Add ${p.Name} to cart`} disabled={cue.out} onClick={() => addToCart(p)} className="flex w-[46px] flex-none items-center justify-center rounded-full border-[1.5px] transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40" style={{ borderColor: acc.base, color: acc.base }}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" /></svg>
                     </button>
                   </div>
                 </div>
