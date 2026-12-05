@@ -33,6 +33,50 @@ function stockCue(p: PProduct): { text: string; out: boolean } {
   return { text: "In stock", out: false };
 }
 
+/* Variants (owner, 2026-12-04): a clothing product's Size/Color are
+   comma lists — the customer picks one of each. A lone "Standard"
+   size is the filler default, not a choice. */
+function splitOptions(raw?: string): string[] {
+  return String(raw || "").split(",").map((x) => x.trim()).filter(Boolean);
+}
+function sizeOptions(p: PProduct): string[] {
+  return splitOptions(p.Size).filter((x) => x.toLowerCase() !== "standard");
+}
+function colorOptions(p: PProduct): string[] {
+  return splitOptions(p.Color);
+}
+
+function VariantPick({ p, size, color, onPick, accent }: {
+  p: PProduct; size?: string; color?: string;
+  onPick: (kind: "size" | "color", value: string) => void; accent: string;
+}) {
+  const sizes = sizeOptions(p);
+  const colors = colorOptions(p);
+  if (!sizes.length && !colors.length) return null;
+  const chip = (active: boolean) =>
+    `rounded-full px-3 py-1.5 text-[12.5px] font-bold transition ${active ? "text-white" : "border border-line bg-panel text-ink-soft hover:text-ink"}`;
+  return (
+    <div className="mt-2.5 space-y-2">
+      {sizes.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="w-11 flex-none text-[11px] font-bold uppercase tracking-[0.08em] text-ink-faint">Size</span>
+          {sizes.map((o) => (
+            <button key={o} type="button" aria-pressed={size === o} onClick={() => onPick("size", o)} className={chip(size === o)} style={size === o ? { background: accent } : undefined}>{o}</button>
+          ))}
+        </div>
+      )}
+      {colors.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="w-11 flex-none text-[11px] font-bold uppercase tracking-[0.08em] text-ink-faint">Colour</span>
+          {colors.map((o) => (
+            <button key={o} type="button" aria-pressed={color === o} onClick={() => onPick("color", o)} className={chip(color === o)} style={color === o ? { background: accent } : undefined}>{o}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const ACCENTS: Record<string, { base: string; deep: string }> = {
   navy: { base: "#0b5cad", deep: "#16305e" },
   emerald: { base: "#0e7a4f", deep: "#093f29" },
@@ -159,8 +203,21 @@ export default function ShopMain({ slug }: { slug: string }) {
   /* Shop cart (owner's reference cards, 2026-12-04): visitors collect
      retail products and check out ONCE — one order, priced by the
      server from the catalogue. */
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const [cart, setCart] = useState<Record<string, { qty: number; size?: string; color?: string }>>({});
   const [cartOpen, setCartOpen] = useState(false);
+  /* The customer's size/colour pick per product (card + checkout share it). */
+  const [sel, setSel] = useState<Record<string, { size?: string; color?: string }>>({});
+  const pickOf = (p: PProduct) => {
+    const sizes = sizeOptions(p);
+    const colors = colorOptions(p);
+    const cur = sel[p.ID] || {};
+    return {
+      size: cur.size && sizes.includes(cur.size) ? cur.size : sizes[0],
+      color: cur.color && colors.includes(cur.color) ? cur.color : colors[0],
+    };
+  };
+  const onPick = (p: PProduct) => (kind: "size" | "color", value: string) =>
+    setSel((m) => ({ ...m, [p.ID]: { ...m[p.ID], [kind]: value } }));
   const cartRef = useRef<HTMLElement | null>(null);
   /* Hero slider (owner, 2026-12-03): with 2+ hero photos the hero is a
      swipeable slider that also moves by itself every 4.5s, until the
@@ -191,16 +248,18 @@ export default function ShopMain({ slug }: { slug: string }) {
   }, [shop, draft, form.area]);
 
   const cartItems = useMemo(() => {
-    if (mode !== "retail") return [] as { p: PProduct; qty: number }[];
+    if (mode !== "retail") return [] as { key: string; p: PProduct; qty: number; size: string | undefined; color: string | undefined }[];
     return Object.entries(cart)
-      .map(([id, qty]) => ({ p: products.find((x) => x.ID === id), qty }))
-      .filter((x): x is { p: PProduct; qty: number } => !!x.p && x.qty > 0);
+      .map(([key, v]) => ({ key, p: products.find((x) => x.ID === key.split("|")[0]), qty: v.qty, size: v.size as string | undefined, color: v.color as string | undefined }))
+      .filter((x): x is { key: string; p: PProduct; qty: number; size: string | undefined; color: string | undefined } => !!x.p && x.qty > 0);
   }, [cart, products, mode]);
   const cartCount = cartItems.reduce((a, x) => a + x.qty, 0);
   const cartSubtotal = cartItems.reduce((a, x) => a + x.p.Price * x.qty, 0);
   const cartDelivery = !shop || cartItems.length === 0 ? 0 : shop.freeDeliveryAbove > 0 && cartSubtotal >= shop.freeDeliveryAbove ? 0 : form.area === "outside" ? shop.deliveryOutside : shop.deliveryInside;
   function addToCart(p: PProduct) {
-    setCart((c) => ({ ...c, [p.ID]: (c[p.ID] || 0) + 1 }));
+    const pick = pickOf(p);
+    const key = `${p.ID}|${pick.size || ""}|${pick.color || ""}`;
+    setCart((c) => ({ ...c, [key]: { qty: (c[key]?.qty || 0) + 1, size: pick.size, color: pick.color } }));
     toast.success(`${p.Name} — added to your cart`);
   }
 
@@ -250,6 +309,7 @@ export default function ShopMain({ slug }: { slug: string }) {
         address: form.address.trim(),
         productId: draft.product.ID,
         qty: draft.qty,
+        ...(draft.wholesale ? {} : (() => { const pk = pickOf(draft.product); return { size: pk.size, color: pk.color }; })()),
         area: form.area,
         wholesale: draft.wholesale,
         code: draft.wholesale ? code.trim() : undefined,
@@ -278,7 +338,7 @@ export default function ShopMain({ slug }: { slug: string }) {
         phone: form.phone.trim(),
         address: form.address.trim(),
         area: form.area,
-        items: cartItems.map((x) => ({ productId: x.p.ID, qty: x.qty })),
+        items: cartItems.map((x) => ({ productId: x.p.ID, qty: x.qty, size: x.size, color: x.color })),
       });
       setDone({ orderId: order.orderId, total: order.total });
       setCart({});
@@ -466,8 +526,11 @@ export default function ShopMain({ slug }: { slug: string }) {
               <h2 className="text-[17px] font-extrabold text-navy-deep">{draft.product.Name}</h2>
               <p className="mt-0.5 text-[13.5px] text-ink-soft">
                 {draft.wholesale ? <>Wholesale {bdt(draft.product.WholesalePrice || 0)} / piece · min {draft.product.MOQ || 1}</> : <>{bdt(draft.product.Price)} / piece</>}
-                {draft.product.Size ? ` · ${draft.product.Size}` : ""}{draft.product.Color ? ` · ${draft.product.Color}` : ""}
+                {draft.wholesale ? <>{draft.product.Size ? ` · ${draft.product.Size}` : ""}{draft.product.Color ? ` · ${draft.product.Color}` : ""}</> : (() => { const pk = pickOf(draft.product); return <>{pk.size ? ` · Size ${pk.size}` : ""}{pk.color ? ` · ${pk.color}` : ""}</>; })()}
               </p>
+              {!draft.wholesale && (
+                <VariantPick p={draft.product} size={pickOf(draft.product).size} color={pickOf(draft.product).color} onPick={onPick(draft.product)} accent={acc.base} />
+              )}
             </div>
             <button onClick={() => setDraft(null)} className="text-[13px] font-bold text-ink-soft hover:text-ink">Close</button>
           </div>
@@ -537,18 +600,19 @@ export default function ShopMain({ slug }: { slug: string }) {
           <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-[1fr_300px]">
             <div className="grid min-w-0 grid-cols-1 content-start gap-3 [&>*]:min-w-0">
               <ul className="divide-y divide-line rounded-[10px] bg-mist px-4">
-                {cartItems.map(({ p, qty }) => (
-                  <li key={p.ID} className="py-3">
+                {cartItems.map(({ key, p, qty, size, color }) => (
+                  <li key={key} className="py-3">
                     <div className="flex items-start justify-between gap-3">
                       <p className="min-w-0 text-[14.5px] font-bold leading-snug text-ink">{p.Name}</p>
-                      <button aria-label={`Remove ${p.Name} from cart`} onClick={() => setCart((c) => ({ ...c, [p.ID]: 0 }))} className="flex-none text-[13px] font-bold text-bad">Remove</button>
+                      <button aria-label={`Remove ${p.Name} from cart`} onClick={() => setCart((c) => { const n = { ...c }; delete n[key]; return n; })} className="flex-none text-[13px] font-bold text-bad">Remove</button>
                     </div>
+                    {(size || color) && <p className="mt-0.5 text-[12.5px] font-semibold text-ink-soft">{[size ? `Size ${size}` : "", color || ""].filter(Boolean).join(" · ")}</p>}
                     <div className="mt-1.5 flex items-center justify-between gap-3">
                       <span className="tnum text-[12.5px] text-ink-faint">{bdt(p.Price)} each</span>
                       <span className="inline-flex flex-none items-center gap-2">
-                        <button aria-label="Less" onClick={() => setCart((c) => ({ ...c, [p.ID]: Math.max(0, qty - 1) }))} className="h-7 w-7 rounded-full border border-line bg-panel font-bold text-ink">−</button>
+                        <button aria-label="Less" onClick={() => setCart((c) => ({ ...c, [key]: { ...c[key], qty: Math.max(0, qty - 1) } }))} className="h-7 w-7 rounded-full border border-line bg-panel font-bold text-ink">−</button>
                         <span className="tnum w-7 text-center font-bold text-ink">{qty}</span>
-                        <button aria-label="More" onClick={() => setCart((c) => ({ ...c, [p.ID]: qty + 1 }))} className="h-7 w-7 rounded-full border border-line bg-panel font-bold text-ink">+</button>
+                        <button aria-label="More" onClick={() => setCart((c) => ({ ...c, [key]: { ...c[key], qty: qty + 1 } }))} className="h-7 w-7 rounded-full border border-line bg-panel font-bold text-ink">+</button>
                       </span>
                       <span className="tnum flex-none font-bold text-ink">{bdt(p.Price * qty)}</span>
                     </div>
@@ -610,8 +674,8 @@ export default function ShopMain({ slug }: { slug: string }) {
             const cue = stockCue(p);
             const saving = p.OldPrice && p.OldPrice > p.Price ? p.OldPrice - p.Price : 0;
             return (
-              <article key={p.ID} className={`group flex overflow-hidden rounded-[22px] bg-panel shadow-[0_12px_40px_rgba(2,12,36,0.10)] ring-1 ring-line ${cardHex(p) ? "card-on-light" : ""}`} style={{ backgroundColor: cardHex(p) }}>
-                <div className="relative w-[42%] flex-none bg-[#f6f4ef]">
+              <article key={p.ID} className={`group flex flex-col overflow-hidden rounded-[22px] bg-panel shadow-[0_12px_40px_rgba(2,12,36,0.10)] ring-1 ring-line sm:flex-row ${cardHex(p) ? "card-on-light" : ""}`} style={{ backgroundColor: cardHex(p) }}>
+                <div className="relative h-[300px] w-full flex-none bg-[#f6f4ef] sm:h-auto sm:w-[42%]">
                   {p.Photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.Photo} alt={p.Name} className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
@@ -625,18 +689,20 @@ export default function ShopMain({ slug }: { slug: string }) {
                 </div>
                 <div className="min-w-0 flex-1 px-4 py-4 sm:px-5 sm:py-5">
                   <h2 className="text-[16.5px] font-extrabold leading-snug text-ink">{p.Name}</h2>
-                  {(p.Size || p.Color) && <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
+                  {(sizeOptions(p).length > 0 || colorOptions(p).length > 0)
+                    ? <VariantPick p={p} size={pickOf(p).size} color={pickOf(p).color} onPick={onPick(p)} accent={acc.base} />
+                    : (p.Size || p.Color) && <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
                   <Stars rating={p.Rating} />
                   <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
                     <span className="tnum text-[21px] font-black text-ink">{bdt(p.Price)}</span>
                     {saving > 0 && <OldPrice value={p.OldPrice || 0} className="text-[13.5px]" />}
                   </p>
                   <StockLine p={p} />
-                  <div className="mt-3.5 flex flex-wrap gap-2">
-                    <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="rounded-full bg-[var(--acc)] px-4 py-2 text-[13.5px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                  <div className="mt-4 flex gap-2">
+                    <button disabled={cue.out} onClick={() => setDraft({ product: p, wholesale: false, qty: 1 })} className="flex-1 rounded-full bg-[var(--acc)] px-4 py-2.5 text-[13.5px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none sm:px-5">
                       {cue.out ? "Out of stock" : "Order now"}
                     </button>
-                    <button disabled={cue.out} onClick={() => addToCart(p)} className="rounded-full border-[1.5px] px-4 py-2 text-[13.5px] font-bold transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40" style={{ borderColor: acc.base, color: acc.base }}>
+                    <button disabled={cue.out} onClick={() => addToCart(p)} className="flex-1 rounded-full border-[1.5px] px-4 py-2.5 text-[13.5px] font-bold transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none sm:px-5" style={{ borderColor: acc.base, color: acc.base }}>
                       Add to cart
                     </button>
                   </div>
@@ -676,7 +742,9 @@ export default function ShopMain({ slug }: { slug: string }) {
                 </div>
                 <div className="px-4 py-4 sm:px-5">
                   <h2 className="text-[15.5px] font-bold leading-snug text-ink">{p.Name}</h2>
-                  {(p.Size || p.Color) && <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
+                  {(sizeOptions(p).length > 0 || colorOptions(p).length > 0)
+                    ? <VariantPick p={p} size={pickOf(p).size} color={pickOf(p).color} onPick={onPick(p)} accent={acc.base} />
+                    : (p.Size || p.Color) && <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
                   <Stars rating={p.Rating} />
                   <StockLine p={p} />
                   <div className="mt-3 flex items-end justify-between gap-2">

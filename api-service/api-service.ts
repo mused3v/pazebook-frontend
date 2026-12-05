@@ -443,7 +443,7 @@ export async function fetchShop(slug: string): Promise<{ shop: PShopInfo; produc
 /* Cart checkout: one order for the whole basket (server prices it). */
 export async function placeShopCartOrder(
   slug: string,
-  payload: { name: string; phone: string; address: string; area: "inside" | "outside"; items: { productId: string; qty: number }[] },
+  payload: { name: string; phone: string; address: string; area: "inside" | "outside"; items: { productId: string; qty: number; size?: string; color?: string }[] },
 ): Promise<{ orderId: string; total: number; status: string }> {
   const j = await api<{ order: { orderId: string; total: number; status: string } }>(Endpoints.shopOrder(slug), { method: "POST", body: JSON.stringify(payload) });
   return j.order;
