@@ -82,6 +82,7 @@ export interface PPageConfig {
   shopHeroImages?: string[];
   shopOffers?: string[];
   shopCardBg?: string;
+  shopOfferTag?: string;
 }
 
 export interface PExample {
@@ -428,6 +429,7 @@ export interface PShopInfo {
   offers?: string[];
   cardBg?: string;
   returnPolicy?: string;
+  offerTag?: string;
 }
 
 export interface PWholesaleTerms {

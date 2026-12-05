@@ -279,6 +279,9 @@ export default function ShopMain({ slug }: { slug: string }) {
      on the first paint). */
   const heroImages = !shop ? [] : shop.heroImages && shop.heroImages.length ? shop.heroImages : shop.cover ? [shop.cover] : [];
   const cardHex = (p: PProduct) => CARD_BG_HEX[p.CardBg || shop?.cardBg || ""] as string | undefined;
+  /* The tag on a product's photo: its own tag wins; otherwise the
+     shop-wide tag the owner set for every product. */
+  const tagOf = (p: PProduct) => p.OfferTag || shop?.offerTag || undefined;
   const heroGo = (i: number) => {
     const t = heroTrack.current;
     if (!t) return;
@@ -687,7 +690,7 @@ export default function ShopMain({ slug }: { slug: string }) {
                 <span className="absolute inset-0 flex items-center justify-center text-[72px] font-black text-line">{detail.Name.charAt(0).toUpperCase()}</span>
               )}
               <span className="absolute left-3 top-3 z-10 flex flex-col items-start gap-1.5">
-                <OfferTag tag={detail.OfferTag} />
+                <OfferTag tag={tagOf(detail)} />
                 {detail.OldPrice && detail.OldPrice > detail.Price ? <span className="rounded-[6px] bg-[#c8102e] px-2 py-1 text-[12px] font-black text-white">−{Math.round(((detail.OldPrice - detail.Price) / detail.OldPrice) * 100)}%</span> : null}
               </span>
               <button type="button" aria-label="Save to wishlist" aria-pressed={wish.has(detail.ID)} onClick={() => toggleWish(detail.ID)} className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-md transition hover:scale-105">
@@ -743,7 +746,7 @@ export default function ShopMain({ slug }: { slug: string }) {
                   ) : (
                     <span className="absolute inset-0 flex items-center justify-center text-[52px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
                   )}
-                  {p.OfferTag && <span className="absolute left-2.5 top-2.5 z-10"><OfferTag tag={p.OfferTag} /></span>}
+                  {tagOf(p) && <span className="absolute left-2.5 top-2.5 z-10"><OfferTag tag={tagOf(p)} /></span>}
                   <button type="button" aria-label="Save to wishlist" aria-pressed={wish.has(p.ID)} onClick={(e) => { e.stopPropagation(); toggleWish(p.ID); }} className="absolute right-2.5 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-md transition hover:scale-105">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill={wish.has(p.ID) ? "#e0245e" : "none"} stroke={wish.has(p.ID) ? "#e0245e" : "#33475c"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19.8 5.1a5 5 0 0 0-7.1 0l-.7.7-.7-.7a5 5 0 1 0-7.1 7.1l7.8 7.8 7.8-7.8a5 5 0 0 0 0-7.1z" /></svg>
                   </button>
@@ -801,7 +804,7 @@ export default function ShopMain({ slug }: { slug: string }) {
                     <span className="absolute inset-0 flex items-center justify-center text-[52px] font-black text-line">{p.Name.charAt(0).toUpperCase()}</span>
                   )}
                   <span className="absolute left-2.5 top-2.5 z-10 flex flex-col items-start gap-1.5">
-                    <OfferTag tag={p.OfferTag} />
+                    <OfferTag tag={tagOf(p)} />
                     {pct > 0 && <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11.5px] font-black text-ink shadow-sm">−{pct}%</span>}
                   </span>
                 </div>
@@ -850,7 +853,7 @@ export default function ShopMain({ slug }: { slug: string }) {
                     </span>
                   )}
                   <div className="relative h-[128px] w-[112px] shrink-0 overflow-hidden rounded-[12px] bg-[#f6f4ef] sm:h-[144px] sm:w-[128px]">
-                    {p.OfferTag && <span className="absolute left-1.5 top-1.5 z-10"><OfferTag tag={p.OfferTag} /></span>}
+                    {tagOf(p) && <span className="absolute left-1.5 top-1.5 z-10"><OfferTag tag={tagOf(p)} /></span>}
                     {p.Photo ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.Photo} alt={p.Name} className="h-full w-full object-contain p-1.5" loading="lazy" />
@@ -895,7 +898,7 @@ export default function ShopMain({ slug }: { slug: string }) {
               <article key={p.ID} className={`group transition duration-300 hover:-translate-y-[3px] ${cardShell(effCardStyle, shopType)} ${cardHex(p) ? "card-on-light" : ""} ${cardHex(p) && effCardStyle === "minimal" ? "rounded-[18px]" : ""}`} style={{ backgroundColor: cardHex(p) }}>
                 <div className="relative">
                   <Photo p={p} shape={effPhotoShape} rounded={effCardStyle === "minimal" ? "rounded-[18px]" : ""} />
-                  {p.OfferTag && <span className="absolute left-2.5 top-2.5 z-10"><OfferTag tag={p.OfferTag} /></span>}
+                  {tagOf(p) && <span className="absolute left-2.5 top-2.5 z-10"><OfferTag tag={tagOf(p)} /></span>}
                 </div>
                 <div className={`${cardBody(effCardStyle)} ${centered ? "text-center" : ""}`}>
                   <h2 className="text-[16px] font-bold leading-snug text-ink">{p.Name}</h2>

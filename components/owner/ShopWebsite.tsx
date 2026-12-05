@@ -164,7 +164,7 @@ export function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photo
 interface WebFields {
   shopType: string; shopTagline: string; shopAccent: string;
   shopHeroStyle: string; shopCardStyle: string; shopPhotoShape: string;
-  shopHeroImages: string[]; shopOffers: string[]; shopCardBg: string;
+  shopHeroImages: string[]; shopOffers: string[]; shopCardBg: string; shopOfferTag: string;
   deliveryInside: number; deliveryOutside: number;
   deliveryEtaInside: string; deliveryEtaOutside: string;
   freeDeliveryAbove: number; minOrder: number;
@@ -178,6 +178,7 @@ function fieldsFrom(page: PPage): WebFields {
     shopHeroImages: c.shopHeroImages && c.shopHeroImages.length ? [...c.shopHeroImages] : c.shopCover ? [c.shopCover] : [],
     shopOffers: c.shopOffers ? [...c.shopOffers] : [],
     shopCardBg: c.shopCardBg || "default",
+    shopOfferTag: c.shopOfferTag || "",
     shopAccent: c.shopAccent || "navy",
     shopHeroStyle: c.shopHeroStyle || "cover",
     shopCardStyle: c.shopCardStyle || "soft",
@@ -302,7 +303,12 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
             <p className="mt-1.5 text-[12.5px] text-ink-faint">Your own uploaded photos always work. A link to another website&apos;s photo may not — their server can refuse to show it here. With 2 or more photos your hero becomes a slider that moves by itself; with none, your hero wears the colour band.</p>
           </div>
           <div className="mt-4">
-            <label className={labelCls}>Offer tags — up to 3 (shown as your shop&apos;s offer section)</label>
+            <label className={labelCls}>Offer tag for every product (shown on every product card)</label>
+            <input value={f.shopOfferTag} maxLength={30} onChange={(e) => set("shopOfferTag", e.target.value)} className={inputCls} placeholder="e.g. Eid offer" />
+            <p className="mt-1.5 text-[12.5px] text-ink-faint">This one tag appears on all your product photos. A product&apos;s own offer tag (in Products) wins over this one.</p>
+          </div>
+          <div className="mt-4">
+            <label className={labelCls}>Offer lines — up to 3 (shown as your shop&apos;s offer section)</label>
             <div className="space-y-2">
               {f.shopOffers.map((t, i) => (
                 <div key={i} className="flex items-center gap-2">
