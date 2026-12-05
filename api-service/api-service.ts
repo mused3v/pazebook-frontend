@@ -83,6 +83,8 @@ export interface PPageConfig {
   shopOffers?: string[];
   shopCardBg?: string;
   shopOfferTag?: string;
+  shopReviewsEnabled?: boolean;
+  shopReviewsCount?: number;
 }
 
 export interface PExample {
@@ -118,6 +120,7 @@ export interface PPage {
   courierConnected?: boolean;
   fbConnected?: boolean;
   subscription?: PSubscription;
+  reviews?: PWebsiteReview[];
 }
 
 export interface PUsage {
@@ -406,6 +409,14 @@ export async function trackOrder(id: string, orderId: string): Promise<POrder> {
 
 /* ---------------- Public shop ---------------- */
 
+export interface PWebsiteReview {
+  id: string; name: string; role: string; rating: number; text: string; createdAt: string;
+}
+
+export interface PShopReview extends PWebsiteReview {
+  source: "website" | "facebook"; picture: string;
+}
+
 export interface PShopInfo {
   closed?: boolean;
   slug: string;
@@ -430,6 +441,8 @@ export interface PShopInfo {
   cardBg?: string;
   returnPolicy?: string;
   offerTag?: string;
+  reviewsEnabled?: boolean;
+  reviewsCount?: number;
 }
 
 export interface PWholesaleTerms {
@@ -437,6 +450,23 @@ export interface PWholesaleTerms {
   advancePct: number;
   deliveryTime: string;
   terms: string;
+}
+
+export async function fetchShopReviews(slug: string): Promise<PShopReview[]> {
+  const res = await api<{ reviews: PShopReview[] }>(Endpoints.shopReviews(slug));
+  return res.reviews || [];
+}
+
+export async function postShopReview(
+  slug: string,
+  body: { name: string; role: string; rating: number; text: string },
+): Promise<void> {
+  await api(Endpoints.shopReviews(slug), { method: "POST", body: JSON.stringify(body) });
+}
+
+export async function deletePageReview(pageId: string, reviewId: string): Promise<PPage> {
+  const res = await api<{ page: PPage }>(Endpoints.pageReview(pageId, reviewId), { method: "DELETE" });
+  return res.page;
 }
 
 export async function fetchShop(slug: string): Promise<{ shop: PShopInfo; products: PProduct[] }> {

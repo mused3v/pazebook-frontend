@@ -9,7 +9,7 @@
  */
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { patchPageConfig, type PPage, type PProduct } from "@/api-service/api-service";
+import { deletePageReview, patchPageConfig, type PPage, type PProduct, type PWebsiteReview } from "@/api-service/api-service";
 import { CARD_BG_HEX, CARD_BG_OPTIONS } from "@/components/shop/card-bg";
 import { compressImage } from "./compress-image";
 
@@ -165,6 +165,7 @@ interface WebFields {
   shopType: string; shopTagline: string; shopAccent: string;
   shopHeroStyle: string; shopCardStyle: string; shopPhotoShape: string;
   shopHeroImages: string[]; shopOffers: string[]; shopCardBg: string; shopOfferTag: string;
+  shopReviewsEnabled: boolean; shopReviewsCount: number;
   deliveryInside: number; deliveryOutside: number;
   deliveryEtaInside: string; deliveryEtaOutside: string;
   freeDeliveryAbove: number; minOrder: number;
@@ -179,6 +180,8 @@ function fieldsFrom(page: PPage): WebFields {
     shopOffers: c.shopOffers ? [...c.shopOffers] : [],
     shopCardBg: c.shopCardBg || "default",
     shopOfferTag: c.shopOfferTag || "",
+    shopReviewsEnabled: c.shopReviewsEnabled === true,
+    shopReviewsCount: c.shopReviewsCount || 6,
     shopAccent: c.shopAccent || "navy",
     shopHeroStyle: c.shopHeroStyle || "cover",
     shopCardStyle: c.shopCardStyle || "soft",
@@ -199,14 +202,27 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const [siteReviews, setSiteReviews] = useState<PWebsiteReview[]>(pages[0]?.reviews || []);
   useEffect(() => {
     const p = pages.find((x) => x.id === pageId) || pages[0];
     if (p) {
       setF(fieldsFrom(p));
+      setSiteReviews(p.reviews || []);
       setDirty(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId]);
+
+  const removeReview = async (r: PWebsiteReview) => {
+    if (!page) return;
+    try {
+      await deletePageReview(page.id, r.id);
+      setSiteReviews((list) => list.filter((x) => x.id !== r.id));
+      toast.success("Review removed.");
+    } catch {
+      toast.error("Could not remove that review. Please try again.");
+    }
+  };
 
   if (!page) return null;
   const set = <K extends keyof WebFields>(k: K, v: WebFields[K]) => {
@@ -321,6 +337,37 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
                 <button type="button" onClick={() => set("shopOffers", [...f.shopOffers, ""])} className="rounded-full border border-dashed border-line px-3.5 py-1.5 text-[13px] font-bold text-accent">+ Add an offer tag</button>
               )}
             </div>
+          </div>
+          <div className="mt-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[14px] font-semibold text-ink">Customer reviews section</span>
+              <button type="button" role="switch" aria-checked={f.shopReviewsEnabled} onClick={() => set("shopReviewsEnabled", !f.shopReviewsEnabled)} className={`relative ml-auto h-[26px] w-[46px] flex-none rounded-full transition ${f.shopReviewsEnabled ? "bg-[var(--good,#177a3d)]" : "bg-line"}`} style={f.shopReviewsEnabled ? { backgroundColor: "#177a3d" } : undefined}>
+                <span className={`absolute top-[3px] h-5 w-5 rounded-full bg-white shadow transition-all ${f.shopReviewsEnabled ? "left-[23px]" : "left-[3px]"}`} />
+              </button>
+            </div>
+            <p className="mt-1.5 text-[12.5px] text-ink-faint">Shows a reviews wall on your shop: your Facebook Page reviews plus reviews customers write on the website, newest first.</p>
+            {f.shopReviewsEnabled && (
+              <div className="mt-3 flex items-center gap-2.5">
+                <label className="text-[13px] font-semibold text-ink-soft" htmlFor="rev-count">How many to show</label>
+                <input id="rev-count" type="number" min={1} max={12} value={f.shopReviewsCount} onChange={(e) => set("shopReviewsCount", Math.min(12, Math.max(1, Number(e.target.value) || 6)))} className={`${inputCls} w-[76px]`} />
+                <span className="text-[12.5px] text-ink-faint">(1–12)</span>
+              </div>
+            )}
+            {siteReviews.length > 0 && (
+              <div className="mt-3.5 space-y-2">
+                <p className="text-[12.5px] font-bold uppercase tracking-wide text-ink-faint">Reviews written on your website</p>
+                {siteReviews.map((r) => (
+                  <div key={r.id} className="flex items-start gap-3 rounded-[12px] border border-line px-3.5 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13.5px] font-bold text-ink">{r.name} <span className="ml-1 font-semibold text-[#b45309]">{"★".repeat(r.rating)}</span>{r.role ? <span className="ml-1.5 text-[12px] font-normal text-ink-faint">{r.role}</span> : null}</p>
+                      <p className="line-clamp-2 text-[13px] text-ink-soft">{r.text}</p>
+                    </div>
+                    <button type="button" onClick={() => removeReview(r)} className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[12px] font-bold text-bad">Remove</button>
+                  </div>
+                ))}
+                <p className="text-[12px] text-ink-faint">Facebook reviews stay on Facebook — hide them by turning the section off or lowering the count.</p>
+              </div>
+            )}
           </div>
           <div className="mt-4 space-y-3.5">
             <div className="flex flex-wrap items-center gap-3">

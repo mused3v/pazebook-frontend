@@ -28,6 +28,8 @@ export const Endpoints = {
     `/auth/facebook/url?pageId=${encodeURIComponent(pageId)}${next ? `&next=${encodeURIComponent(next)}` : ""}`,
   shop: (slug: string) => `/shop/${encodeURIComponent(slug)}`,
   shopOrder: (slug: string) => `/shop/${encodeURIComponent(slug)}/order`,
+  shopReviews: (slug: string) => `/shop/${encodeURIComponent(slug)}/reviews`,
+  pageReview: (id: string, reviewId: string) => `/pages/${encodeURIComponent(id)}/reviews/${encodeURIComponent(reviewId)}`,
   shopWholesale: (slug: string) => `/shop/${encodeURIComponent(slug)}/wholesale`,
   wholesaleCode: (id: string) => `/pages/${encodeURIComponent(id)}/wholesale-code`,
   usage: (id: string) => `/pages/${encodeURIComponent(id)}/usage`,

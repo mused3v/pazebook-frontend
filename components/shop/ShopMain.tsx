@@ -16,11 +16,14 @@ import toast from "react-hot-toast";
 import { ApiError } from "@/api-service/interceptor";
 import {
   fetchShop,
+  fetchShopReviews,
   placeShopCartOrder,
   placeShopOrder,
+  postShopReview,
   unlockWholesale,
   type PProduct,
   type PShopInfo,
+  type PShopReview,
   type PWholesaleTerms,
 } from "@/api-service/api-service";
 import { CARD_BG_HEX } from "./card-bg";
@@ -249,6 +252,36 @@ export default function ShopMain({ slug }: { slug: string }) {
       }
     })();
   }, [slug]);
+
+  /* Customer reviews wall (owner, 2026-12-05): website reviews +
+     Facebook reviews from the server, shown only when the owner
+     turned the section on in the Website tab. */
+  const [reviews, setReviews] = useState<PShopReview[]>([]);
+  const [revFormOpen, setRevFormOpen] = useState(false);
+  const [revDraft, setRevDraft] = useState({ name: "", role: "", rating: 5, text: "" });
+  const [revErrors, setRevErrors] = useState<Record<string, string>>({});
+  const [revBusy, setRevBusy] = useState(false);
+  const [revDot, setRevDot] = useState(0);
+  useEffect(() => {
+    if (!shop?.reviewsEnabled) return;
+    let alive = true;
+    fetchShopReviews(slug).then((r) => { if (alive) setReviews(r); }).catch(() => {});
+    return () => { alive = false; };
+  }, [shop?.reviewsEnabled, slug]);
+
+  const submitReview = async () => {
+    setRevBusy(true); setRevErrors({});
+    try {
+      await postShopReview(slug, revDraft);
+      setReviews((r) => [{ id: `local-${Date.now()}`, ...revDraft, createdAt: new Date().toISOString(), source: "website" as const, picture: "" }, ...r].slice(0, shop?.reviewsCount || 6));
+      setRevDraft({ name: "", role: "", rating: 5, text: "" });
+      setRevFormOpen(false);
+      toast.success("Thank you! Your review is live.");
+    } catch (err) {
+      if (err instanceof ApiError && err.fieldErrors) setRevErrors(err.fieldErrors);
+      toast.error(err instanceof ApiError ? err.message : "Could not post your review. Please try again.");
+    } finally { setRevBusy(false); }
+  };
 
   const deliveryFor = useMemo(() => {
     if (!shop || !draft) return 0;
@@ -1013,6 +1046,87 @@ export default function ShopMain({ slug }: { slug: string }) {
           <span className="text-[14px] font-bold">{cartCount} item{cartCount > 1 ? "s" : ""} · {bdt(cartSubtotal)}</span>
           <button onClick={() => { setCartOpen(true); setTimeout(() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} className="rounded-full bg-white/25 px-4 py-1.5 text-[13.5px] font-bold transition hover:bg-white/35">View cart</button>
         </div>
+      )}
+
+      {mode === "retail" && shop.reviewsEnabled && (
+        <section className="mt-14" aria-label="Customer reviews">
+          <h2 className="text-[20px] font-bold text-ink">Customer reviews</h2>
+          {reviews.length > 0 ? (
+            <>
+              <div
+                className="no-scrollbar -mx-4 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0"
+                onScroll={(e) => { const el = e.currentTarget; const w = el.scrollWidth - el.clientWidth; if (w > 0) setRevDot(Math.round((el.scrollLeft / w) * (reviews.length - 1))); }}
+              >
+                {reviews.map((r, i) => (
+                  <article key={r.id || i} className="min-w-[86%] snap-start rounded-[20px] bg-panel p-6 shadow-[0_8px_30px_rgba(2,12,36,0.06)] ring-1 ring-line sm:min-w-[47%] lg:min-w-0">
+                    <p className="line-clamp-5 text-[14.5px] leading-relaxed text-ink-soft">{r.text}</p>
+                    <Stars rating={r.rating} />
+                    <div className="mt-4 flex items-center gap-3">
+                      {r.picture ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={r.picture} alt="" className="h-11 w-11 rounded-full object-cover" loading="lazy" />
+                      ) : (
+                        <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-mist text-[16px] font-black text-ink-soft">{r.name.charAt(0).toUpperCase()}</span>
+                      )}
+                      <span className="min-w-0">
+                        <span className="block truncate text-[14.5px] font-bold text-ink">{r.name}</span>
+                        <span className="block text-[12.5px] text-ink-faint">{r.role || (r.source === "facebook" ? "Facebook review" : "Website review")}</span>
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              {reviews.length > 1 && (
+                <div className="mt-3 flex justify-center gap-1.5 lg:hidden" aria-hidden>
+                  {reviews.map((_, i) => (
+                    <span key={i} className={`h-[7px] w-[7px] rounded-full ${i === revDot ? "bg-[var(--acc)]" : "bg-line"}`} />
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="mt-4 text-[14.5px] text-ink-soft">No reviews yet — be the first to share your experience.</p>
+          )}
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            {shop.pageUrl && shop.pageUrl.includes("facebook") && (
+              <a href={`${shop.pageUrl.replace(/\/$/, "")}/reviews`} target="_blank" rel="noreferrer" className="rounded-full border-[1.5px] border-ink px-5 py-2.5 text-[13.5px] font-bold text-ink transition hover:bg-mist">
+                Review us on Facebook
+              </a>
+            )}
+            <button type="button" onClick={() => setRevFormOpen((o) => !o)} className="rounded-full bg-[var(--acc)] px-5 py-2.5 text-[13.5px] font-bold text-white transition hover:opacity-90">
+              Write a review
+            </button>
+          </div>
+          {revFormOpen && (
+            <div className="mt-4 max-w-[560px] rounded-[20px] bg-panel p-5 ring-1 ring-line">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <input value={revDraft.name} onChange={(e) => setRevDraft({ ...revDraft, name: e.target.value })} placeholder="Your name" maxLength={60} className="w-full rounded-[12px] border border-line bg-transparent px-3.5 py-2.5 text-[14px] text-ink outline-none focus:border-[var(--acc)]" />
+                  {revErrors.name && <p className="mt-1 text-[12.5px] font-semibold text-bad">{revErrors.name}</p>}
+                </div>
+                <input value={revDraft.role} onChange={(e) => setRevDraft({ ...revDraft, role: e.target.value })} placeholder="What you do (optional) — e.g. Teacher" maxLength={40} className="w-full rounded-[12px] border border-line bg-transparent px-3.5 py-2.5 text-[14px] text-ink outline-none focus:border-[var(--acc)]" />
+              </div>
+              <div className="mt-3.5 flex items-center gap-1" role="radiogroup" aria-label="Your rating">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button key={n} type="button" role="radio" aria-checked={revDraft.rating === n} onClick={() => setRevDraft({ ...revDraft, rating: n })} className="p-0.5" aria-label={`${n} stars`}>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill={n <= revDraft.rating ? "#f5a623" : "none"} stroke="#f5a623" strokeWidth="1.7" strokeLinejoin="round" aria-hidden><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z" /></svg>
+                  </button>
+                ))}
+                {revErrors.rating && <p className="ml-2 text-[12.5px] font-semibold text-bad">{revErrors.rating}</p>}
+              </div>
+              <textarea value={revDraft.text} onChange={(e) => setRevDraft({ ...revDraft, text: e.target.value })} placeholder="How was your experience with this shop?" maxLength={500} rows={3} className="mt-3 w-full rounded-[12px] border border-line bg-transparent px-3.5 py-2.5 text-[14px] text-ink outline-none focus:border-[var(--acc)]" />
+              {revErrors.text && <p className="mt-1 text-[12.5px] font-semibold text-bad">{revErrors.text}</p>}
+              <div className="mt-3.5 flex gap-2.5">
+                <button type="button" disabled={revBusy} onClick={submitReview} className="rounded-full bg-[var(--acc)] px-5 py-2.5 text-[13.5px] font-bold text-white transition hover:opacity-90 disabled:opacity-50">
+                  {revBusy ? "Posting…" : "Post review"}
+                </button>
+                <button type="button" onClick={() => setRevFormOpen(false)} className="rounded-full border border-line px-5 py-2.5 text-[13.5px] font-bold text-ink-soft">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
       )}
 
       <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-[12.5px] text-ink-faint">
