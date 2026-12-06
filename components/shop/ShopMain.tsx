@@ -95,11 +95,11 @@ function VariantPick({ p, pick, onPick, accent }: {
   const groups = variantGroupsOf(p);
   if (!groups.length) return null;
   const chip = (active: boolean) =>
-    `rounded-full px-3 py-1.5 text-[12.5px] font-bold transition ${active ? "text-white" : "border border-line bg-panel text-ink-soft hover:text-ink"}`;
+    `flex-none rounded-full px-3 py-1.5 text-[12.5px] font-bold transition ${active ? "text-white" : "border border-line bg-panel text-ink-soft hover:text-ink"}`;
   return (
     <div className="mt-2.5 space-y-2">
       {groups.map((g) => (
-        <div key={g.name} className="flex flex-wrap items-center gap-1.5">
+        <div key={g.name} className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible">
           <span className="min-w-11 flex-none pr-1 text-[11px] font-bold uppercase tracking-[0.08em] text-ink-faint">{g.name}</span>
           {g.options.map((o) => (
             <button key={o} type="button" aria-pressed={pick[g.name] === o} onClick={() => onPick(g.name, o)} className={chip(pick[g.name] === o)} style={pick[g.name] === o ? { background: accent } : undefined}>{o}</button>

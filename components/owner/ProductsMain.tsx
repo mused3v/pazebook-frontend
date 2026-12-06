@@ -57,7 +57,7 @@ function VariantGroupsEditor({ groups, onChange }: { groups: GroupDraft[]; onCha
       <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Variant groups (optional — this product's own choices)</span>
       {groups.map((g, i) => (
         <div key={i} className="mb-2 flex flex-wrap items-center gap-2">
-          <input value={g.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Group — e.g. Weight" className="w-36 rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+          <input value={g.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Group — e.g. Weight" className="w-full rounded-lg sm:w-36 border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
           <input value={g.options} onChange={(e) => set(i, { options: e.target.value })} placeholder="Options — e.g. 500g, 1kg" className="min-w-44 flex-1 rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
           <button type="button" onClick={() => onChange(groups.filter((_, x) => x !== i))} aria-label="Remove variant group" className="flex h-8 w-8 items-center justify-center rounded-full bg-mist text-[13px] font-bold text-ink-soft hover:text-bad">✕</button>
         </div>

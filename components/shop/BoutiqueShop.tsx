@@ -99,7 +99,7 @@ function ProductView({
     p.DeliveryInfo || "Cash on delivery — pay when your order arrives at your door.",
   ].filter(Boolean);
 
-  const boxBtn = "flex h-11 min-w-11 items-center justify-center border px-3 text-[14px] font-medium transition";
+  const boxBtn = "flex h-11 min-w-11 flex-none items-center justify-center border px-3 text-[14px] font-medium transition";
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-4 pt-6 sm:px-6">
       {/* Breadcrumb */}
@@ -151,7 +151,7 @@ function ProductView({
               <p className="text-[14px]" style={{ color: dark }}>
                 {g.name === "Size" ? "Select a Size:" : <>{g.name}: <span className="font-semibold">{picks[g.name]}</span></>}
               </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
+              <div className="no-scrollbar mt-2.5 flex flex-nowrap gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible">
                 {g.options.map((o) => (
                   <button key={o} type="button" onClick={() => setPicks((cur) => ({ ...cur, [g.name]: o }))} aria-pressed={picks[g.name] === o} className={boxBtn} style={picks[g.name] === o ? { background: dark, color: "#fff", borderColor: dark } : { borderColor: line, color: dark }}>{o}</button>
                 ))}
