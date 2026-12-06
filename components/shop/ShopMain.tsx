@@ -50,33 +50,62 @@ function colorOptions(p: PProduct): string[] {
   return splitOptions(p.Color);
 }
 
-function VariantPick({ p, size, color, onPick, accent }: {
-  p: PProduct; size?: string; color?: string;
-  onPick: (kind: "size" | "color", value: string) => void; accent: string;
-}) {
+/* Dynamic variant groups (owner, 2026-12-06): a product's OWN groups
+   (Weight, Storage, Material…) when it has them; otherwise the legacy
+   Size/Colour groups. One resolver for every picker, cart and order. */
+export interface VGroup { name: string; options: string[] }
+export function variantGroupsOf(p: PProduct): VGroup[] {
+  if (p.Variants && p.Variants.length) {
+    const own = p.Variants.filter((g) => g.name && g.options && g.options.length).map((g) => ({ name: g.name, options: g.options }));
+    if (own.length) return own;
+  }
+  const groups: VGroup[] = [];
   const sizes = sizeOptions(p);
+  if (sizes.length) groups.push({ name: "Size", options: sizes });
   const colors = colorOptions(p);
-  if (!sizes.length && !colors.length) return null;
+  if (colors.length) groups.push({ name: "Colour", options: colors });
+  return groups;
+}
+/* "Size M · Ivory" for legacy picks, "Weight: 1kg · Pack: Family" for
+   dynamic ones — the label the customer and the owner both read. */
+export function pickLabel(p: PProduct, pick: Record<string, string>): string {
+  return variantGroupsOf(p)
+    .map((g) => {
+      const v = pick[g.name];
+      if (!v) return "";
+      if (p.Variants && p.Variants.length) return `${g.name}: ${v}`;
+      return g.name === "Size" ? `Size ${v}` : v;
+    })
+    .filter(Boolean)
+    .join(" · ");
+}
+/* What travels to the server: dynamic picks as a validated list,
+   legacy picks as the size/color fields the server has always read. */
+export function orderPickBody(p: PProduct, pick: Record<string, string>): { size?: string; color?: string; variants?: { name: string; option: string }[] } {
+  if (p.Variants && p.Variants.length) {
+    return { variants: variantGroupsOf(p).map((g) => ({ name: g.name, option: pick[g.name] || g.options[0] })) };
+  }
+  return { size: pick["Size"], color: pick["Colour"] };
+}
+
+function VariantPick({ p, pick, onPick, accent }: {
+  p: PProduct; pick: Record<string, string>;
+  onPick: (group: string, value: string) => void; accent: string;
+}) {
+  const groups = variantGroupsOf(p);
+  if (!groups.length) return null;
   const chip = (active: boolean) =>
     `rounded-full px-3 py-1.5 text-[12.5px] font-bold transition ${active ? "text-white" : "border border-line bg-panel text-ink-soft hover:text-ink"}`;
   return (
     <div className="mt-2.5 space-y-2">
-      {sizes.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="w-11 flex-none text-[11px] font-bold uppercase tracking-[0.08em] text-ink-faint">Size</span>
-          {sizes.map((o) => (
-            <button key={o} type="button" aria-pressed={size === o} onClick={() => onPick("size", o)} className={chip(size === o)} style={size === o ? { background: accent } : undefined}>{o}</button>
+      {groups.map((g) => (
+        <div key={g.name} className="flex flex-wrap items-center gap-1.5">
+          <span className="min-w-11 flex-none pr-1 text-[11px] font-bold uppercase tracking-[0.08em] text-ink-faint">{g.name}</span>
+          {g.options.map((o) => (
+            <button key={o} type="button" aria-pressed={pick[g.name] === o} onClick={() => onPick(g.name, o)} className={chip(pick[g.name] === o)} style={pick[g.name] === o ? { background: accent } : undefined}>{o}</button>
           ))}
         </div>
-      )}
-      {colors.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="w-11 flex-none text-[11px] font-bold uppercase tracking-[0.08em] text-ink-faint">Colour</span>
-          {colors.map((o) => (
-            <button key={o} type="button" aria-pressed={color === o} onClick={() => onPick("color", o)} className={chip(color === o)} style={color === o ? { background: accent } : undefined}>{o}</button>
-          ))}
-        </div>
-      )}
+      ))}
     </div>
   );
 }
@@ -207,7 +236,7 @@ export default function ShopMain({ slug }: { slug: string }) {
   /* Shop cart (owner's reference cards, 2026-12-04): visitors collect
      retail products and check out ONCE — one order, priced by the
      server from the catalogue. */
-  const [cart, setCart] = useState<Record<string, { qty: number; size?: string; color?: string }>>({});
+  const [cart, setCart] = useState<Record<string, { qty: number; picks: Record<string, string> }>>({});
   const [cartOpen, setCartOpen] = useState(false);
   const [activeCat, setActiveCat] = useState("All");
   /* Fashion detail view (owner's reference pages, 2026-12-05): tapping
@@ -222,18 +251,17 @@ export default function ShopMain({ slug }: { slug: string }) {
   const toggleWish = (id: string) =>
     setWish((w) => { const n = new Set(w); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   /* The customer's size/colour pick per product (card + checkout share it). */
-  const [sel, setSel] = useState<Record<string, { size?: string; color?: string }>>({});
-  const pickOf = (p: PProduct) => {
-    const sizes = sizeOptions(p);
-    const colors = colorOptions(p);
+  const [sel, setSel] = useState<Record<string, Record<string, string>>>({});
+  const pickOf = (p: PProduct): Record<string, string> => {
     const cur = sel[p.ID] || {};
-    return {
-      size: cur.size && sizes.includes(cur.size) ? cur.size : sizes[0],
-      color: cur.color && colors.includes(cur.color) ? cur.color : colors[0],
-    };
+    const out: Record<string, string> = {};
+    for (const g of variantGroupsOf(p)) {
+      out[g.name] = cur[g.name] && g.options.includes(cur[g.name]) ? cur[g.name] : g.options[0];
+    }
+    return out;
   };
-  const onPick = (p: PProduct) => (kind: "size" | "color", value: string) =>
-    setSel((m) => ({ ...m, [p.ID]: { ...m[p.ID], [kind]: value } }));
+  const onPick = (p: PProduct) => (group: string, value: string) =>
+    setSel((m) => ({ ...m, [p.ID]: { ...m[p.ID], [group]: value } }));
   const cartRef = useRef<HTMLElement | null>(null);
   /* Hero slider (owner, 2026-12-03): with 2+ hero photos the hero is a
      swipeable slider that also moves by itself every 4.5s, until the
@@ -294,18 +322,21 @@ export default function ShopMain({ slug }: { slug: string }) {
   }, [shop, draft, form.area]);
 
   const cartItems = useMemo(() => {
-    if (mode !== "retail") return [] as { key: string; p: PProduct; qty: number; size: string | undefined; color: string | undefined }[];
+    if (mode !== "retail") return [] as { key: string; p: PProduct; qty: number; picks: Record<string, string>; label: string }[];
     return Object.entries(cart)
-      .map(([key, v]) => ({ key, p: products.find((x) => x.ID === key.split("|")[0]), qty: v.qty, size: v.size as string | undefined, color: v.color as string | undefined }))
-      .filter((x): x is { key: string; p: PProduct; qty: number; size: string | undefined; color: string | undefined } => !!x.p && x.qty > 0);
+      .map(([key, v]) => {
+        const p = products.find((x) => x.ID === key.split("|")[0]);
+        return { key, p, qty: v.qty, picks: v.picks || {}, label: p ? pickLabel(p, v.picks || {}) : "" };
+      })
+      .filter((x): x is { key: string; p: PProduct; qty: number; picks: Record<string, string>; label: string } => !!x.p && x.qty > 0);
   }, [cart, products, mode]);
   const cartCount = cartItems.reduce((a, x) => a + x.qty, 0);
   const cartSubtotal = cartItems.reduce((a, x) => a + x.p.Price * x.qty, 0);
   const cartDelivery = !shop || cartItems.length === 0 ? 0 : shop.freeDeliveryAbove > 0 && cartSubtotal >= shop.freeDeliveryAbove ? 0 : form.area === "outside" ? shop.deliveryOutside : shop.deliveryInside;
-  function addToCart(p: PProduct, explicitPick?: { size?: string; color?: string }) {
+  function addToCart(p: PProduct, explicitPick?: Record<string, string>) {
     const pick = explicitPick || pickOf(p);
-    const key = `${p.ID}|${pick.size || ""}|${pick.color || ""}`;
-    setCart((c) => ({ ...c, [key]: { qty: (c[key]?.qty || 0) + 1, size: pick.size, color: pick.color } }));
+    const key = `${p.ID}|${pickLabel(p, pick)}`;
+    setCart((c) => ({ ...c, [key]: { qty: (c[key]?.qty || 0) + 1, picks: pick } }));
     toast.success(`${p.Name} — added to your cart`);
   }
 
@@ -358,7 +389,7 @@ export default function ShopMain({ slug }: { slug: string }) {
         address: form.address.trim(),
         productId: draft.product.ID,
         qty: draft.qty,
-        ...(draft.wholesale ? {} : (() => { const pk = pickOf(draft.product); return { size: pk.size, color: pk.color }; })()),
+        ...(draft.wholesale ? {} : orderPickBody(draft.product, pickOf(draft.product))),
         area: form.area,
         wholesale: draft.wholesale,
         code: draft.wholesale ? code.trim() : undefined,
@@ -387,7 +418,7 @@ export default function ShopMain({ slug }: { slug: string }) {
         phone: form.phone.trim(),
         address: form.address.trim(),
         area: form.area,
-        items: cartItems.map((x) => ({ productId: x.p.ID, qty: x.qty, size: x.size, color: x.color })),
+        items: cartItems.map((x) => ({ productId: x.p.ID, qty: x.qty, ...orderPickBody(x.p, x.picks) })),
       });
       setDone({ orderId: order.orderId, total: order.total });
       setCart({});
@@ -638,21 +669,34 @@ export default function ShopMain({ slug }: { slug: string }) {
       {/* Checkout panel */}
       {draft && (
         <section className={isBoutique ? "fixed inset-x-3 top-[3vh] z-[70] mx-auto max-h-[94vh] w-auto max-w-[620px] overflow-y-auto rounded-[14px] border border-line bg-panel px-5 py-5 shadow-2xl" : "mt-6 rounded-[14px] border border-line bg-panel px-5 py-5"} aria-label="Checkout">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-[17px] font-extrabold text-navy-deep">{draft.product.Name}</h2>
+          <div className="flex items-start gap-3.5">
+            {draft.product.Photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={draft.product.Photo} alt="" className="h-16 w-16 flex-none rounded-[12px] object-cover ring-1 ring-line" />
+            ) : (
+              <span className="flex h-16 w-16 flex-none items-center justify-center rounded-[12px] bg-mist text-[22px] font-black text-ink-faint">{draft.product.Name.charAt(0).toUpperCase()}</span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-faint">Your order</p>
+              <h2 className="mt-0.5 text-[17px] font-extrabold leading-snug text-navy-deep">{draft.product.Name}</h2>
               <p className="mt-0.5 text-[13.5px] text-ink-soft">
                 {draft.wholesale ? <>Wholesale {bdt(draft.product.WholesalePrice || 0)} / piece · min {draft.product.MOQ || 1}</> : <>{bdt(draft.product.Price)} / piece</>}
-                {draft.wholesale ? <>{draft.product.Size ? ` · ${draft.product.Size}` : ""}{draft.product.Color ? ` · ${draft.product.Color}` : ""}</> : (() => { const pk = pickOf(draft.product); return <>{pk.size ? ` · Size ${pk.size}` : ""}{pk.color ? ` · ${pk.color}` : ""}</>; })()}
+                {draft.wholesale ? <>{draft.product.Size ? ` · ${draft.product.Size}` : ""}{draft.product.Color ? ` · ${draft.product.Color}` : ""}</> : (() => { const lbl = pickLabel(draft.product, pickOf(draft.product)); return lbl ? <> · {lbl}</> : null; })()}
               </p>
-              {!draft.wholesale && (
-                <VariantPick p={draft.product} size={pickOf(draft.product).size} color={pickOf(draft.product).color} onPick={onPick(draft.product)} accent={acc.base} />
-              )}
             </div>
-            <button onClick={() => setDraft(null)} className="text-[13px] font-bold text-ink-soft hover:text-ink">Close</button>
+            <button onClick={() => setDraft(null)} aria-label="Close" className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-mist text-[15px] font-bold text-ink-soft transition hover:text-ink">✕</button>
           </div>
-          <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-[1fr_300px]">
-            <div className="grid min-w-0 grid-cols-1 gap-3 [&>*]:min-w-0">
+          {!draft.wholesale && (
+            <div className="mt-3.5">
+              <VariantPick p={draft.product} pick={pickOf(draft.product)} onPick={onPick(draft.product)} accent={acc.base} />
+            </div>
+          )}
+          {!draft.wholesale && draft.product.Description && (
+            <p className="mt-3.5 rounded-[12px] bg-mist px-4 py-3 text-[13.5px] leading-relaxed text-ink-soft">{draft.product.Description}</p>
+          )}
+          <div className="mt-5 grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-[1fr_300px]">
+            <div className="grid min-w-0 grid-cols-1 content-start gap-3 [&>*]:min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-faint">Delivery details</p>
               <div className="grid min-w-0 grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor="co-name">Your name</label>
@@ -681,7 +725,8 @@ export default function ShopMain({ slug }: { slug: string }) {
                 </div>
               </div>
             </div>
-            <div className="rounded-[10px] bg-mist px-4 py-4 text-[14px]">
+            <div className="rounded-[14px] bg-mist px-4 py-4 text-[14px]">
+              <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-faint">Order summary</p>
               <div className="flex items-center justify-between">
                 <span className="text-ink-soft">Quantity</span>
                 <span className="inline-flex items-center gap-2">
@@ -693,12 +738,15 @@ export default function ShopMain({ slug }: { slug: string }) {
               <dl className="mt-3 space-y-1.5 border-t border-line pt-3">
                 <div className="flex justify-between"><dt className="text-ink-soft">Products</dt><dd className="tnum font-semibold text-ink">{bdt((draft.wholesale ? draft.product.WholesalePrice || 0 : draft.product.Price) * draft.qty)}</dd></div>
                 <div className="flex justify-between"><dt className="text-ink-soft">Delivery</dt><dd className="tnum font-semibold text-ink">{deliveryFor === 0 ? "Free" : bdt(deliveryFor)}</dd></div>
-                <div className="flex justify-between border-t border-line pt-2 text-[15px]"><dt className="font-bold text-ink">Pay on delivery</dt><dd className="tnum font-black text-ink">{bdt((draft.wholesale ? draft.product.WholesalePrice || 0 : draft.product.Price) * draft.qty + deliveryFor)}</dd></div>
+                <div className="flex justify-between border-t border-line pt-2.5 text-[16px]"><dt className="font-bold text-ink">Pay on delivery</dt><dd className="tnum font-black text-ink">{bdt((draft.wholesale ? draft.product.WholesalePrice || 0 : draft.product.Price) * draft.qty + deliveryFor)}</dd></div>
               </dl>
-              <button onClick={onPlace} disabled={placing || !form.name.trim() || !form.phone.trim() || !form.address.trim()} className="mt-4 w-full rounded-full bg-[var(--acc)] px-5 py-3 text-[15px] font-bold text-white transition hover:opacity-90 disabled:opacity-50">
+              <button onClick={onPlace} disabled={placing || !form.name.trim() || !form.phone.trim() || !form.address.trim()} className="mt-4 w-full rounded-full bg-[var(--acc)] px-5 py-3.5 text-[15px] font-bold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50">
                 {placing ? "Placing…" : "Place order — cash on delivery"}
               </button>
-              <p className="mt-2 text-center text-[12.5px] text-ink-faint">No advance payment. The shop confirms before shipping.</p>
+              <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[12.5px] text-ink-faint">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>
+                No advance payment. The shop confirms before shipping.
+              </p>
             </div>
           </div>
         </section>
@@ -717,13 +765,13 @@ export default function ShopMain({ slug }: { slug: string }) {
           <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-[1fr_300px]">
             <div className="grid min-w-0 grid-cols-1 content-start gap-3 [&>*]:min-w-0">
               <ul className="divide-y divide-line rounded-[10px] bg-mist px-4">
-                {cartItems.map(({ key, p, qty, size, color }) => (
+                {cartItems.map(({ key, p, qty, label }) => (
                   <li key={key} className="py-3">
                     <div className="flex items-start justify-between gap-3">
                       <p className="min-w-0 text-[14.5px] font-bold leading-snug text-ink">{p.Name}</p>
                       <button aria-label={`Remove ${p.Name} from cart`} onClick={() => setCart((c) => { const n = { ...c }; delete n[key]; return n; })} className="flex-none text-[13px] font-bold text-bad">Remove</button>
                     </div>
-                    {(size || color) && <p className="mt-0.5 text-[12.5px] font-semibold text-ink-soft">{[size ? `Size ${size}` : "", color || ""].filter(Boolean).join(" · ")}</p>}
+                    {label && <p className="mt-0.5 text-[12.5px] font-semibold text-ink-soft">{label}</p>}
                     <div className="mt-1.5 flex items-center justify-between gap-3">
                       <span className="tnum text-[12.5px] text-ink-faint">{bdt(p.Price)} each</span>
                       <span className="inline-flex flex-none items-center gap-2">
@@ -778,7 +826,10 @@ export default function ShopMain({ slug }: { slug: string }) {
           </div>
         </section>
       )}
+        </div>
+      )}
 
+      <div className="mx-auto w-full max-w-[1100px] px-4 sm:px-6">
       {/* FASHION — the owner's reference card (2026-12-04): a wide
           card, the WHOLE photo on the left — never cropped — with
           the details on the right */}
@@ -933,7 +984,7 @@ export default function ShopMain({ slug }: { slug: string }) {
                 <div className="px-4 py-4 sm:px-5">
                   <h2 className="text-[15.5px] font-bold leading-snug text-ink">{p.Name}</h2>
                   {(sizeOptions(p).length > 0 || colorOptions(p).length > 0)
-                    ? <VariantPick p={p} size={pickOf(p).size} color={pickOf(p).color} onPick={onPick(p)} accent={acc.base} />
+                    ? <VariantPick p={p} pick={pickOf(p)} onPick={onPick(p)} accent={acc.base} />
                     : (p.Size || p.Color) && <p className="mt-0.5 text-[12.5px] text-ink-faint">{[p.Size, p.Color].filter(Boolean).join(" · ")}</p>}
                   <Stars rating={p.Rating} />
                   <StockLine p={p} />
@@ -1117,9 +1168,6 @@ export default function ShopMain({ slug }: { slug: string }) {
           <button onClick={() => { setCartOpen(true); setTimeout(() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }} className="rounded-full bg-white/25 px-4 py-1.5 text-[13.5px] font-bold transition hover:bg-white/35">View cart</button>
         </div>
       )}
-
-        </div>
-      )}
       {!isBoutique && mode === "retail" && shop.reviewsEnabled && (
         <section className="mt-14" aria-label="Customer reviews">
           <h2 className="text-[20px] font-bold text-ink">Customer reviews</h2>
@@ -1200,6 +1248,7 @@ export default function ShopMain({ slug }: { slug: string }) {
           )}
         </section>
       )}
+      </div>
 
       {!isBoutique && (
         <footer className="mx-auto mt-12 flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-3 border-t border-line px-4 pb-8 pt-4 text-[12.5px] text-ink-faint sm:px-6">

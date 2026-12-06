@@ -26,6 +26,11 @@ export interface PProduct {
   OfferTag?: string;
   /** The product's own delivery note, when the owner wrote one. */
   DeliveryInfo?: string;
+  /** Optional owner-written description (AI-suggestible in the form). */
+  Description?: string;
+  /** Dynamic variant groups (owner-defined per product). When present
+   *  they replace the Size/Colour pickers on the shop. */
+  Variants?: { name: string; options: string[] }[];
   /** Shop category this product belongs to (owner-created list). */
   Category?: string;
 }
@@ -532,6 +537,16 @@ export async function fetchShopReviews(slug: string): Promise<PShopReview[]> {
   return res.reviews || [];
 }
 
+/** One-click AI description for the Add/Edit product form. The
+ *  backend drafts from the product's real facts only; the owner
+ *  edits before anything is saved. */
+export async function suggestProductDescription(
+  pageId: string,
+  facts: { name: string; category?: string; price?: number; oldPrice?: number; size?: string; color?: string },
+): Promise<{ description: string; ai: boolean }> {
+  return api<{ description: string; ai: boolean }>(Endpoints.suggestDescription(pageId), { method: "POST", body: JSON.stringify(facts) });
+}
+
 export async function subscribeShop(slug: string, email: string): Promise<void> {
   await api(Endpoints.shopSubscribe(slug), { method: "POST", body: JSON.stringify({ email }) });
 }
@@ -555,7 +570,7 @@ export async function fetchShop(slug: string): Promise<{ shop: PShopInfo; produc
 /* Cart checkout: one order for the whole basket (server prices it). */
 export async function placeShopCartOrder(
   slug: string,
-  payload: { name: string; phone: string; address: string; area: "inside" | "outside"; items: { productId: string; qty: number; size?: string; color?: string }[] },
+  payload: { name: string; phone: string; address: string; area: "inside" | "outside"; items: { productId: string; qty: number; size?: string; color?: string; variants?: { name: string; option: string }[] }[] },
 ): Promise<{ orderId: string; total: number; status: string }> {
   const j = await api<{ order: { orderId: string; total: number; status: string } }>(Endpoints.shopOrder(slug), { method: "POST", body: JSON.stringify(payload) });
   return j.order;
@@ -572,7 +587,7 @@ export async function placeShopOrder(
   slug: string,
   body: {
     name: string; phone: string; address: string; productId: string; qty: number;
-    size?: string; color?: string; area: "inside" | "outside"; wholesale?: boolean; code?: string;
+    size?: string; color?: string; variants?: { name: string; option: string }[]; area: "inside" | "outside"; wholesale?: boolean; code?: string;
   },
 ): Promise<{ orderId: string; total: number; status: string }> {
   const j = await api<{ order: { orderId: string; total: number; status: string } }>(Endpoints.shopOrder(slug), {

@@ -29,6 +29,7 @@ export const Endpoints = {
   shop: (slug: string) => `/shop/${encodeURIComponent(slug)}`,
   shopOrder: (slug: string) => `/shop/${encodeURIComponent(slug)}/order`,
   shopSubscribe: (slug: string) => `/shop/${encodeURIComponent(slug)}/subscribe`,
+  suggestDescription: (pageId: string) => `/pages/${pageId}/products/suggest-description`,
     shopReviews: (slug: string) => `/shop/${encodeURIComponent(slug)}/reviews`,
   pageReview: (id: string, reviewId: string) => `/pages/${encodeURIComponent(id)}/reviews/${encodeURIComponent(reviewId)}`,
   marketingDrafts: (id: string) => `/pages/${encodeURIComponent(id)}/marketing/drafts`,

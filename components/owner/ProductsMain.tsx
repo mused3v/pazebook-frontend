@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import {
-  adjustStock, fetchPages, fetchStockMoves, patchPageConfig,
+  adjustStock, fetchPages, fetchStockMoves, patchPageConfig, suggestProductDescription,
   type PPage, type PProduct, type PStockMove,
 } from "@/api-service/api-service";
 import { CARD_BG_OPTIONS } from "@/components/shop/card-bg";
@@ -36,6 +36,40 @@ function stockChip(p: PProduct) {
   return <span className="rounded-full bg-good/10 px-2 py-0.5 text-[11px] font-bold text-good">In stock</span>;
 }
 
+/** Dynamic variant groups editor (owner, 2026-12-06): the owner adds
+ *  their own groups per product — Weight, Storage, Material — each
+ *  with comma-separated options. When a product has groups, the shop
+ *  shows them instead of the Sizes/Colours fields. */
+type GroupDraft = { name: string; options: string };
+function parseGroups(drafts: GroupDraft[]): { name: string; options: string[] }[] {
+  return drafts
+    .map((g) => ({
+      name: g.name.trim().slice(0, 30),
+      options: g.options.split(",").map((x) => x.trim().slice(0, 40)).filter((x, i, a) => x.length > 0 && a.indexOf(x) === i).slice(0, 12),
+    }))
+    .filter((g) => g.name && g.options.length > 0)
+    .slice(0, 5);
+}
+function VariantGroupsEditor({ groups, onChange }: { groups: GroupDraft[]; onChange: (g: GroupDraft[]) => void }) {
+  const set = (i: number, patch: Partial<GroupDraft>) => onChange(groups.map((g, x) => (x === i ? { ...g, ...patch } : g)));
+  return (
+    <div>
+      <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Variant groups (optional — this product's own choices)</span>
+      {groups.map((g, i) => (
+        <div key={i} className="mb-2 flex flex-wrap items-center gap-2">
+          <input value={g.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Group — e.g. Weight" className="w-36 rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+          <input value={g.options} onChange={(e) => set(i, { options: e.target.value })} placeholder="Options — e.g. 500g, 1kg" className="min-w-44 flex-1 rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+          <button type="button" onClick={() => onChange(groups.filter((_, x) => x !== i))} aria-label="Remove variant group" className="flex h-8 w-8 items-center justify-center rounded-full bg-mist text-[13px] font-bold text-ink-soft hover:text-bad">✕</button>
+        </div>
+      ))}
+      {groups.length < 5 && (
+        <button type="button" onClick={() => onChange([...groups, { name: "", options: "" }])} className="rounded-full border border-line px-3.5 py-1.5 text-[12.5px] font-bold text-ink transition hover:bg-mist">+ Add variant group</button>
+      )}
+      <p className="mt-1.5 text-[12px] leading-relaxed text-ink-faint">Give this product its own choices — food: Weight (500g, 1kg); gadgets: Storage (128GB, 256GB); furniture: Material. If you add groups, they are shown on the shop <span className="font-semibold">instead of</span> Sizes/Colours above.</p>
+    </div>
+  );
+}
+
 export default function ProductsMain() {
   const [pages, setPages] = useState<PPage[]>([]);
   const [page, setPage] = useState<PPage | null>(null);
@@ -43,13 +77,13 @@ export default function ProductsMain() {
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   const [delConfirm, setDelConfirm] = useState(false);
-  const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string; CardBg: string; Photo: string; Rating: string; OfferTag: string; Category: string } | null>(null);
+  const [edit, setEdit] = useState<{ Name: string; Price: string; OldPrice: string; Size: string; Color: string; setTo: string; note: string; CardBg: string; Photo: string; Rating: string; OfferTag: string; Category: string; Description: string; Variants: GroupDraft[] } | null>(null);
   const [busy, setBusy] = useState(false);
   /* Manual add (owner, 2026-12-04): a plain by-hand form right here in
      the Products tab — the other doors (photo, paste, import) all
      live somewhere else, and owners looked for this one first. */
   const [addOpen, setAddOpen] = useState(false);
-  const [add, setAdd] = useState({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "", Rating: "", OfferTag: "", Category: "" });
+  const [add, setAdd] = useState({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "", Rating: "", OfferTag: "", Category: "", Description: "", Variants: [] as GroupDraft[] });
   const [newCat, setNewCat] = useState("");
 
   useEffect(() => {
@@ -106,8 +140,35 @@ export default function ProductsMain() {
       Name: p.Name, Price: String(p.Price), OldPrice: p.OldPrice ? String(p.OldPrice) : "",
       Rating: p.Rating ? String(p.Rating) : "", OfferTag: p.OfferTag || "",
       Size: p.Size || "", Color: p.Color || "", setTo: String(p.Stock), note: "",
-      CardBg: p.CardBg || "default", Photo: p.Photo || "", Category: p.Category || "",
+      CardBg: p.CardBg || "default", Photo: p.Photo || "", Category: p.Category || "", Description: p.Description || "",
+      Variants: (p.Variants || []).map((g) => ({ name: g.name, options: g.options.join(", ") })),
     });
+  }
+
+  const [suggesting, setSuggesting] = useState(false);
+  async function suggestFor(target: "add" | "edit") {
+    if (!page || suggesting) return;
+    const src = target === "add" ? add : edit;
+    if (!src) return;
+    if (!src.Name.trim()) { toast.error("Give the product a name first — the suggestion is written from it."); return; }
+    setSuggesting(true);
+    try {
+      const { description, ai } = await suggestProductDescription(page.id, {
+        name: src.Name.trim(),
+        category: src.Category || undefined,
+        price: Math.round(Number(src.Price) || 0) || undefined,
+        oldPrice: Math.round(Number(src.OldPrice) || 0) || undefined,
+        size: src.Size || undefined,
+        color: src.Color || undefined,
+      });
+      if (target === "add") setAdd((cur) => ({ ...cur, Description: description }));
+      else setEdit((cur) => (cur ? { ...cur, Description: description } : cur));
+      toast.success(ai ? "AI draft added — edit it any way you like." : "Draft added — edit it any way you like.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not get a suggestion. Please try again.");
+    } finally {
+      setSuggesting(false);
+    }
   }
 
   async function saveEditor(p: PProduct) {
@@ -135,6 +196,8 @@ export default function ProductsMain() {
         ...(edit.OfferTag.trim() ? { OfferTag: edit.OfferTag.trim() } : { OfferTag: undefined }),
         ...(edit.Photo.trim() ? { Photo: edit.Photo.trim() } : { Photo: undefined }),
         ...(edit.Category ? { Category: edit.Category } : { Category: undefined }),
+        ...(edit.Description.trim() ? { Description: edit.Description.trim().slice(0, 600) } : { Description: undefined }),
+        ...((() => { const v = parseGroups(edit.Variants); return v.length ? { Variants: v } : { Variants: undefined }; })()),
       };
       const merged = page.products.map((x) => (x.ID === p.ID ? edited : x));
       const updated = await patchPageConfig(page.id, { products: merged });
@@ -168,13 +231,15 @@ export default function ProductsMain() {
       ...((() => { const r = Number(add.Rating); return Number.isFinite(r) && r > 0 ? { Rating: Math.min(5, r) } : {}; })()),
       ...(add.OfferTag.trim() ? { OfferTag: add.OfferTag.trim().slice(0, 30) } : {}),
       ...(add.Category ? { Category: add.Category } : {}),
+      ...(add.Description.trim() ? { Description: add.Description.trim().slice(0, 600) } : {}),
+      ...((() => { const v = parseGroups(add.Variants); return v.length ? { Variants: v } : {}; })()),
     };
     setBusy(true);
     try {
       const updated = await patchPageConfig(page.id, { products: [...page.products, product] });
       refreshPage(updated);
       loadMoves(page.id);
-      setAdd({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "", Rating: "", OfferTag: "", Category: "" });
+      setAdd({ Name: "", Price: "", OldPrice: "", Size: "", Color: "", Stock: "", Photo: "", Rating: "", OfferTag: "", Category: "", Description: "", Variants: [] });
       setAddOpen(false);
       toast.success(`${name} added to your shop.`);
     } catch (err) {
@@ -339,6 +404,19 @@ export default function ProductsMain() {
                   <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Colours (optional)</span>
                   <input value={add.Color} onChange={(e) => setAdd({ ...add, Color: e.target.value })} placeholder="e.g. Red, Green" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
                 </label>
+                <div className="sm:col-span-2">
+                  <span className="mb-1 flex items-center justify-between gap-2">
+                    <span className="text-[11.5px] font-semibold text-ink-soft">Description (optional — shown on the product page and the order form)</span>
+                    <button type="button" onClick={() => suggestFor("add")} disabled={suggesting} className="inline-flex flex-none items-center gap-1.5 rounded-full border border-accent px-3 py-1 text-[12px] font-bold text-accent transition hover:bg-mist disabled:opacity-50">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9zM19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" /></svg>
+                      {suggesting ? "Writing…" : "Suggest with AI"}
+                    </button>
+                  </span>
+                  <textarea value={add.Description} onChange={(e) => setAdd({ ...add, Description: e.target.value })} rows={3} maxLength={600} placeholder="A few warm sentences about this product — or tap Suggest with AI and edit the draft" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                </div>
+                <div className="sm:col-span-2">
+                  <VariantGroupsEditor groups={add.Variants} onChange={(v) => setAdd({ ...add, Variants: v })} />
+                </div>
               </div>
               <div className="mt-2.5">
                 <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Photo (optional)</span>
@@ -450,6 +528,19 @@ export default function ProductsMain() {
                           <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Why is stock changing? (optional — written in the log)</span>
                           <input value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} placeholder="e.g. New stock from supplier, 2 damaged" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
                         </label>
+                        <div className="mt-2.5">
+                          <span className="mb-1 flex items-center justify-between gap-2">
+                            <span className="text-[11.5px] font-semibold text-ink-soft">Description (optional — shown on the product page and the order form)</span>
+                            <button type="button" onClick={() => suggestFor("edit")} disabled={suggesting} className="inline-flex flex-none items-center gap-1.5 rounded-full border border-accent px-3 py-1 text-[12px] font-bold text-accent transition hover:bg-mist disabled:opacity-50">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9zM19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" /></svg>
+                              {suggesting ? "Writing…" : "Suggest with AI"}
+                            </button>
+                          </span>
+                          <textarea value={edit.Description} onChange={(e) => setEdit({ ...edit, Description: e.target.value })} rows={3} maxLength={600} placeholder="A few warm sentences about this product — or tap Suggest with AI and edit the draft" className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]" />
+                        </div>
+                        <div className="mt-2.5">
+                          <VariantGroupsEditor groups={edit.Variants} onChange={(v) => setEdit({ ...edit, Variants: v })} />
+                        </div>
                         <div className="mt-2.5">
                           <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">Product photo</span>
                           <div className="flex items-start gap-2.5">

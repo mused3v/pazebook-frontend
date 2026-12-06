@@ -29,12 +29,26 @@ const DISPLAY_FONTS: Record<string, string> = {
   playfair: '"Playfair Display", Georgia, serif',
   modern: '"Inter", ui-sans-serif, system-ui, sans-serif',
 };
-type Pick = { size?: string; color?: string };
+type Pick = Record<string, string>;
 
 const scrollTo = (id: string) => document.getElementById(`bq-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 const splitOptions = (v: string) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
 const sizeOptions = (p: PProduct) => splitOptions(p.Size).filter((x) => x.toLowerCase() !== "standard");
 const colorOptions = (p: PProduct) => splitOptions(p.Color);
+/* The product's variant groups: its OWN dynamic groups when it has
+   them, otherwise the legacy Size/Colour groups. */
+function variantGroupsOf(p: PProduct): { name: string; options: string[] }[] {
+  if (p.Variants && p.Variants.length) {
+    const own = p.Variants.filter((g) => g.name && g.options && g.options.length);
+    if (own.length) return own;
+  }
+  const groups: { name: string; options: string[] }[] = [];
+  const sizes = sizeOptions(p);
+  if (sizes.length) groups.push({ name: "Size", options: sizes });
+  const colors = colorOptions(p);
+  if (colors.length) groups.push({ name: "Colour", options: colors });
+  return groups;
+}
 
 function Stars({ n, color, size = 12 }: { n: number; color: string; size?: number }) {
   return (
@@ -62,12 +76,10 @@ function ProductView({
   onView: (p: PProduct) => void;
   wished: Set<string>; onWish: (id: string) => void;
 }) {
-  const sizes = sizeOptions(p);
-  const colors = colorOptions(p);
-  const [size, setSize] = useState<string | undefined>(sizes[0]);
-  const [color, setColor] = useState<string | undefined>(colors[0]);
+  const groups = variantGroupsOf(p);
+  const [picks, setPicks] = useState<Pick>(() => Object.fromEntries(groups.map((g) => [g.name, g.options[0]])));
   const [descOpen, setDescOpen] = useState(true);
-  useEffect(() => { setSize(sizeOptions(p)[0]); setColor(colorOptions(p)[0]); }, [p.ID]);
+  useEffect(() => { setPicks(Object.fromEntries(variantGroupsOf(p).map((g) => [g.name, g.options[0]]))); }, [p.ID]);
   const out = p.Stock <= 0;
   const savePct = p.OldPrice && p.OldPrice > p.Price ? Math.round((1 - p.Price / p.OldPrice) * 100) : 0;
   const badge = p.OfferTag || shop.offerTag || "";
@@ -75,8 +87,7 @@ function ProductView({
   const related = products.filter((x) => x.ID !== p.ID && (p.Category ? x.Category === p.Category : true)).slice(0, 4);
   const glance = [
     p.Category ? `Category: ${p.Category}` : "",
-    sizes.length ? `Sizes: ${sizes.join(", ")}` : "",
-    colors.length ? `Colour: ${colors.join(", ")}` : "",
+    ...groups.map((g) => `${g.name}: ${g.options.join(", ")}`),
     "Cash on delivery",
     out ? "Sold out right now" : `In stock — ${p.Stock} available`,
     p.Rating ? `Rated ${p.Rating.toFixed(1)} out of 5` : "",
@@ -84,8 +95,7 @@ function ProductView({
   const bullets = [
     `${p.Name} — ${bdt(p.Price)}${p.OldPrice && p.OldPrice > p.Price ? `, marked down from ${bdt(p.OldPrice)} (save ${savePct}%)` : ""}.`,
     p.Category ? `From the shop's ${p.Category} collection.` : "",
-    sizes.length ? `Available in sizes ${sizes.join(", ")}.` : "",
-    colors.length ? `Available in ${colors.join(", ")}.` : "",
+    ...groups.map((g) => `Available in ${g.name.toLowerCase()} ${g.options.join(", ")}.`),
     p.DeliveryInfo || "Cash on delivery — pay when your order arrives at your door.",
   ].filter(Boolean);
 
@@ -136,33 +146,24 @@ function ProductView({
             <p className="mt-2.5 flex items-center gap-2 text-[13px]" style={{ color: muted }}><Stars n={p.Rating} color={primary} size={14} /> {p.Rating.toFixed(1)} / 5</p>
           )}
 
-          {colors.length > 0 && (
-            <div className="mt-6">
-              <p className="text-[14px]" style={{ color: dark }}>Colour: <span className="font-semibold">{color}</span></p>
+          {groups.map((g) => (
+            <div key={g.name} className="mt-6">
+              <p className="text-[14px]" style={{ color: dark }}>
+                {g.name === "Size" ? "Select a Size:" : <>{g.name}: <span className="font-semibold">{picks[g.name]}</span></>}
+              </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
-                {colors.map((c) => (
-                  <button key={c} type="button" onClick={() => setColor(c)} aria-pressed={color === c} className={boxBtn} style={color === c ? { background: dark, color: "#fff", borderColor: dark } : { borderColor: line, color: dark }}>{c}</button>
+                {g.options.map((o) => (
+                  <button key={o} type="button" onClick={() => setPicks((cur) => ({ ...cur, [g.name]: o }))} aria-pressed={picks[g.name] === o} className={boxBtn} style={picks[g.name] === o ? { background: dark, color: "#fff", borderColor: dark } : { borderColor: line, color: dark }}>{o}</button>
                 ))}
               </div>
             </div>
-          )}
-
-          {sizes.length > 0 && (
-            <div className="mt-6">
-              <p className="text-[14px]" style={{ color: dark }}>Select a Size:</p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {sizes.map((sz) => (
-                  <button key={sz} type="button" onClick={() => setSize(sz)} aria-pressed={size === sz} className={boxBtn} style={size === sz ? { background: dark, color: "#fff", borderColor: dark } : { borderColor: line, color: dark }}>{sz}</button>
-                ))}
-              </div>
-            </div>
-          )}
+          ))}
 
           <p className="mt-5 text-[13.5px] font-medium" style={{ color: out ? SALE_RED : "#1F8A4C" }}>{out ? "Sold out — message the shop on Facebook to ask about restock." : `In stock — ${p.Stock} available`}</p>
 
           <div className="mt-4 grid gap-2.5">
-            <button type="button" disabled={out} onClick={() => onAdd(p, { size, color })} className="w-full rounded-[6px] py-3.5 text-[15px] font-bold uppercase tracking-wide text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40" style={{ background: dark }}>Add to bag</button>
-            <button type="button" disabled={out} onClick={() => onOrder(p, { size, color })} className="w-full rounded-[6px] py-3.5 text-[15px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40" style={{ background: primary }}>Order now — cash on delivery</button>
+            <button type="button" disabled={out} onClick={() => onAdd(p, picks)} className="w-full rounded-[6px] py-3.5 text-[15px] font-bold uppercase tracking-wide text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40" style={{ background: dark }}>Add to bag</button>
+            <button type="button" disabled={out} onClick={() => onOrder(p, picks)} className="w-full rounded-[6px] py-3.5 text-[15px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40" style={{ background: primary }}>Order now — cash on delivery</button>
           </div>
 
           {/* Info boxes — delivery, returns, assurance: the shop's real facts */}
@@ -226,11 +227,15 @@ function ProductView({
             Description
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`transition-transform ${descOpen ? "rotate-180" : ""}`} aria-hidden><path d="M6 9l6 6 6-6" /></svg>
           </button>
-          {descOpen && (
+          {descOpen && (p.Description ? (
+            <div className="mt-3 space-y-2.5 text-[14.5px] leading-relaxed" style={{ color: dark }}>
+              {p.Description.split(String.fromCharCode(10)).map((para) => para.trim()).filter(Boolean).map((para, i) => <p key={i}>{para}</p>)}
+            </div>
+          ) : (
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[14px] leading-relaxed" style={{ color: dark }}>
               {bullets.map((b) => <li key={b}>{b}</li>)}
             </ul>
-          )}
+          ))}
         </div>
       </div>
     </div>
