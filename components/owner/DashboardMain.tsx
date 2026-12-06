@@ -3,12 +3,17 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import {
+  approveMarketingDraft,
+  fetchMarketingAdvice,
+  fetchMarketingDrafts,
   fetchOrders,
   fetchPages,
   fetchServices,
   fetchUsage,
   patchPageConfig,
+  rejectMarketingDraft,
   toggleService,
+  type PMarketingDraft,
   type POrder,
   type PPage,
   type PService,
@@ -60,6 +65,11 @@ export default function DashboardMain() {
     })();
   }, []);
 
+  const [drafts, setDrafts] = useState<PMarketingDraft[]>([]);
+  const [draftBusy, setDraftBusy] = useState("");
+  const [advice, setAdvice] = useState("");
+  const [adviceBusy, setAdviceBusy] = useState(false);
+
   useEffect(() => {
     if (!page) return;
     let alive = true;
@@ -68,11 +78,39 @@ export default function DashboardMain() {
       if (!alive) return;
       setUsage(u);
       setOrders(o);
+      setAdvice("");
+      fetchMarketingDrafts(page.id).then((d) => { if (alive) setDrafts(d); }).catch(() => {});
     })();
     return () => {
       alive = false;
     };
   }, [page?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function decideDraft(d: PMarketingDraft, ok: boolean) {
+    if (!page || draftBusy) return;
+    setDraftBusy(d.id);
+    try {
+      const next = ok ? await approveMarketingDraft(page.id, d.id) : await rejectMarketingDraft(page.id, d.id);
+      setDrafts(next);
+      toast.success(ok ? "Reply sent to the commenter." : "Draft rejected.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not do that. Please try again.");
+    } finally {
+      setDraftBusy("");
+    }
+  }
+
+  async function loadAdvice() {
+    if (!page || adviceBusy) return;
+    setAdviceBusy(true);
+    try {
+      setAdvice(await fetchMarketingAdvice(page.id));
+    } catch {
+      toast.error("The advisor could not think right now. Please try again.");
+    } finally {
+      setAdviceBusy(false);
+    }
+  }
 
   async function togglePause() {
     if (!page) return;
@@ -332,6 +370,43 @@ export default function DashboardMain() {
                   </li>
                 ))}
               </ul>
+            )}
+          </section>
+
+          {/* Marketing advisor — drafts wait for the owner's tap */}
+          <section className="mt-5 rounded-2xl border border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-[16px] font-extrabold text-navy-deep">Marketing advisor</h2>
+              <button type="button" onClick={loadAdvice} disabled={adviceBusy} className="ml-auto rounded-full bg-accent px-4 py-2 text-[13px] font-bold text-white transition hover:opacity-90 disabled:opacity-50">
+                {adviceBusy ? "Thinking…" : "Get today's marketing plan"}
+              </button>
+            </div>
+            <p className="mt-0.5 text-[13px] text-ink-soft">
+              {page.services?.marketing
+                ? "Every comment on your Page gets a unique reply draft here — nothing is sent until you approve it."
+                : "Turn on the Marketing job (in Agent jobs below) and every comment on your Page will get a unique reply draft here, waiting for your approval. The daily plan works either way."}
+            </p>
+            {drafts.filter((d) => d.status === "pending").length > 0 && (
+              <ul className="mt-3 space-y-3">
+                {drafts.filter((d) => d.status === "pending").map((d) => (
+                  <li key={d.id} className="rounded-[14px] border border-line px-3.5 py-3">
+                    <p className="text-[13px] text-ink-soft"><span className="font-bold text-ink">{d.commenterName}</span> commented: <span className="italic">“{d.commentText || "(no text)"}”</span></p>
+                    <p className="mt-1.5 text-[14px] leading-relaxed text-ink">{d.draftText}</p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-mist px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink-soft">Angle: {d.angle}</span>
+                      <span className="ml-auto flex gap-2">
+                        <button type="button" disabled={draftBusy === d.id} onClick={() => decideDraft(d, false)} className="rounded-full border border-line px-3.5 py-1.5 text-[12.5px] font-bold text-ink-soft transition hover:bg-mist disabled:opacity-50">Reject</button>
+                        <button type="button" disabled={draftBusy === d.id} onClick={() => decideDraft(d, true)} className="rounded-full bg-accent px-3.5 py-1.5 text-[12.5px] font-bold text-white transition hover:opacity-90 disabled:opacity-50">{draftBusy === d.id ? "Working…" : "Approve & send"}</button>
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {advice && (
+              <div className="mt-4 rounded-[14px] bg-mist px-4 py-3.5">
+                <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink">{advice}</p>
+              </div>
             )}
           </section>
 

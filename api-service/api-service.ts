@@ -456,6 +456,34 @@ export interface PWholesaleTerms {
   terms: string;
 }
 
+export interface PMarketingDraft {
+  id: string; kind: "comment";
+  commentId: string; commenterName: string; commentText: string;
+  draftText: string; angle: string;
+  status: "pending" | "sent" | "rejected";
+  createdAt: string;
+}
+
+export async function fetchMarketingDrafts(pageId: string): Promise<PMarketingDraft[]> {
+  const res = await api<{ drafts: PMarketingDraft[] }>(Endpoints.marketingDrafts(pageId));
+  return res.drafts || [];
+}
+
+export async function approveMarketingDraft(pageId: string, draftId: string): Promise<PMarketingDraft[]> {
+  const res = await api<{ drafts: PMarketingDraft[] }>(Endpoints.marketingDraftApprove(pageId, draftId), { method: "POST" });
+  return res.drafts || [];
+}
+
+export async function rejectMarketingDraft(pageId: string, draftId: string): Promise<PMarketingDraft[]> {
+  const res = await api<{ drafts: PMarketingDraft[] }>(Endpoints.marketingDraftReject(pageId, draftId), { method: "POST" });
+  return res.drafts || [];
+}
+
+export async function fetchMarketingAdvice(pageId: string): Promise<string> {
+  const res = await api<{ advice: string }>(Endpoints.marketingAdvice(pageId));
+  return res.advice || "";
+}
+
 export async function fetchShopReviews(slug: string): Promise<PShopReview[]> {
   const res = await api<{ reviews: PShopReview[] }>(Endpoints.shopReviews(slug));
   return res.reviews || [];
