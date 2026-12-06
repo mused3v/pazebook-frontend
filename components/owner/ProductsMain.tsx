@@ -268,8 +268,8 @@ export default function ProductsMain() {
 
           {/* Add doors */}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/owner/pos" className="rounded-full border border-accent bg-accent/10 px-3.5 py-1.5 text-[13px] font-bold text-navy-deep transition-colors hover:bg-mist">Sell — point of sale</Link>
-            <button type="button" aria-expanded={addOpen} onClick={() => setAddOpen((v) => !v)} className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors hover:bg-mist ${addOpen ? "border-accent bg-accent/10 text-navy-deep" : "border-line bg-panel text-ink"}`}>Add by hand</button>
+            <button type="button" aria-expanded={addOpen} onClick={() => setAddOpen((v) => !v)} className="rounded-full bg-accent px-4 py-1.5 text-[13px] font-bold text-white shadow-sm transition hover:opacity-90">Add product</button>
+            <Link href="/owner/pos" className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Sell — point of sale</Link>
             <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("gomostha-ai:open"))} className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Add by photo — gomostha ai</button>
             <Link href="/owner/setup" className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Paste a price list — Page setup</Link>
             <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("gomostha-ai:open"))} className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">Import from Facebook — gomostha ai</button>
@@ -278,7 +278,7 @@ export default function ProductsMain() {
           {/* Categories — created by the owner; products join one, the shop filters by them */}
           <section className="mt-4 rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-label="Product categories">
             <h2 className="text-[15px] font-extrabold text-navy-deep">Categories</h2>
-            <p className="mt-0.5 text-[13px] text-ink-soft">Create your shop&apos;s categories here — then put each product in one (in Add by hand or Manage). Your shop shows a category row so customers can filter.</p>
+            <p className="mt-0.5 text-[13px] text-ink-soft">Create your shop&apos;s categories here — then put each product in one (in Add product or Manage). Your shop shows a category row so customers can filter.</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {categories.map((c) => (
                 <span key={c} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-mist px-3 py-1.5 text-[13px] font-semibold text-ink">
