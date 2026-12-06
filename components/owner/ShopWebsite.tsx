@@ -162,7 +162,23 @@ export function ShopPreview({ name, tagline, accent, heroStyle, cardStyle, photo
   );
 }
 
+const ALL_SECTIONS: { id: string; name: string; blurb: string }[] = [
+  { id: "announcement", name: "Announcement bar", blurb: "The thin dark line at the very top" },
+  { id: "hero", name: "Hero", blurb: "Big headline, buttons and photo tiles" },
+  { id: "perks", name: "Trust strip", blurb: "Delivery · cash on delivery · trusted shop" },
+  { id: "categories", name: "Categories", blurb: "Shop-by-category tiles" },
+  { id: "products", name: "Products", blurb: "The product grid (Best sellers)" },
+  { id: "offer", name: "Offer banner", blurb: "The big dark sale banner" },
+  { id: "reviews", name: "Customer reviews", blurb: "Your reviews wall (needs Reviews on below)" },
+  { id: "newsletter", name: "Newsletter", blurb: "Email subscribe block" },
+];
+const SECTION_IDS = ALL_SECTIONS.map((x) => x.id);
+
 interface WebFields {
+  shopTemplate: string; shopFontPair: string; shopPrimary: string; shopDark: string;
+  shopHeroEyebrow: string; shopHeroTitle: string; shopHeroText: string;
+  shopAnnouncement: string; shopBannerEyebrow: string; shopBannerTitle: string; shopBannerText: string;
+  shopSections: string[];
   shopType: string; shopTagline: string; shopAccent: string;
   shopHeroStyle: string; shopCardStyle: string; shopPhotoShape: string;
   shopHeroImages: string[]; shopOffers: string[]; shopCardBg: string; shopOfferTag: string;
@@ -175,6 +191,18 @@ interface WebFields {
 function fieldsFrom(page: PPage): WebFields {
   const c = page.config;
   return {
+    shopTemplate: c.shopTemplate || "classic",
+    shopFontPair: c.shopFontPair || "fraunces",
+    shopPrimary: c.shopPrimary || "",
+    shopDark: c.shopDark || "",
+    shopHeroEyebrow: c.shopHeroEyebrow || "",
+    shopHeroTitle: c.shopHeroTitle || "",
+    shopHeroText: c.shopHeroText || "",
+    shopAnnouncement: c.shopAnnouncement || "",
+    shopBannerEyebrow: c.shopBannerEyebrow || "",
+    shopBannerTitle: c.shopBannerTitle || "",
+    shopBannerText: c.shopBannerText || "",
+    shopSections: c.shopSections && c.shopSections.length ? [...c.shopSections] : [...SECTION_IDS],
     shopType: c.shopType || "general",
     shopTagline: c.shopTagline || "",
     shopHeroImages: c.shopHeroImages && c.shopHeroImages.length ? [...c.shopHeroImages] : c.shopCover ? [c.shopCover] : [],
@@ -249,6 +277,107 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
     setDirty(true);
   };
 
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const moveSection = (from: number, to: number) => {
+    if (to < 0 || to >= f.shopSections.length || from === to) return;
+    const next = [...f.shopSections];
+    const [it] = next.splice(from, 1);
+    next.splice(to, 0, it);
+    set("shopSections", next);
+  };
+  const toggleSection = (id: string, on: boolean) =>
+    set("shopSections", on ? [...f.shopSections, id] : f.shopSections.filter((x) => x !== id));
+
+  const colorRow = (label: string, key: "shopPrimary" | "shopDark", presets: { hex: string; name: string }[], fallback: string) => (
+    <div>
+      <label className={labelCls}>{label}</label>
+      <div className="flex flex-wrap items-center gap-2">
+        {presets.map((p) => {
+          const on = (f[key] || fallback).toLowerCase() === p.hex.toLowerCase();
+          return (
+            <button key={p.hex} type="button" title={p.name} aria-label={`${label}: ${p.name}`} onClick={() => set(key, p.hex)}
+              className={`h-9 w-9 rounded-full border-2 transition ${on ? "border-accent scale-110" : "border-line"}`} style={{ background: p.hex }} />
+          );
+        })}
+        <span className="ml-1 flex items-center gap-2">
+          <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(f[key]) ? f[key] : fallback} onChange={(e) => set(key, e.target.value)} className="h-9 w-11 cursor-pointer rounded-[8px] border border-line bg-panel p-0.5" aria-label={`${label} — any colour`} />
+          <input value={f[key]} onChange={(e) => set(key, e.target.value)} placeholder={fallback} className="w-24 rounded-[8px] border border-line bg-panel px-2 py-1.5 text-[13px] text-ink outline-none focus:border-accent" aria-label={`${label} — hex code`} />
+        </span>
+      </div>
+    </div>
+  );
+
+  const renderBoutiqueControls = () => (
+    <div className="mt-4 rounded-[14px] border border-line px-4 py-4">
+      <p className="text-[13.5px] leading-relaxed text-ink-soft">The <span className="font-semibold text-ink">Boutique</span> template — an editorial shop: serif headlines, cream and espresso, pill buttons. Make it yours below; everything updates when you save.</p>
+
+      <div className="mt-4">
+        <label className={labelCls}>Headline font</label>
+        <Seg value={f.shopFontPair} options={[{ v: "fraunces", label: "Fraunces serif" }, { v: "playfair", label: "Playfair serif" }, { v: "modern", label: "Modern sans" }]} onChange={(v) => set("shopFontPair", v)} />
+      </div>
+
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        {colorRow("Main colour (buttons, stars, accents)", "shopPrimary", [
+          { hex: "#D75928", name: "Burnt orange" }, { hex: "#1F5C3D", name: "Deep green" }, { hex: "#2456C8", name: "Royal blue" }, { hex: "#7A2E5A", name: "Plum" }, { hex: "#0E6E6E", name: "Teal" },
+        ], "#D75928")}
+        {colorRow("Dark colour (text, banner, footer)", "shopDark", [
+          { hex: "#1E130E", name: "Espresso" }, { hex: "#232323", name: "Charcoal" }, { hex: "#14213D", name: "Deep navy" }, { hex: "#12291D", name: "Forest" },
+        ], "#1E130E")}
+      </div>
+
+      <div className="mt-4">
+        <label className={labelCls}>Announcement bar line</label>
+        <input value={f.shopAnnouncement} onChange={(e) => set("shopAnnouncement", e.target.value)} className={inputCls} placeholder="e.g. Free delivery on orders over ৳1,500" />
+      </div>
+
+      <h4 className="mt-5 text-[13px] font-extrabold text-navy-deep">Hero words</h4>
+      <div className="mt-2 grid gap-3">
+        <div><label className={labelCls}>Small line above the headline</label><input value={f.shopHeroEyebrow} onChange={(e) => set("shopHeroEyebrow", e.target.value)} className={inputCls} placeholder="e.g. New season collection" /></div>
+        <div><label className={labelCls}>Big headline (empty = your shop name)</label><input value={f.shopHeroTitle} onChange={(e) => set("shopHeroTitle", e.target.value)} className={inputCls} placeholder="e.g. Beautiful things for your home" /></div>
+        <div><label className={labelCls}>Supporting sentence</label><textarea value={f.shopHeroText} onChange={(e) => set("shopHeroText", e.target.value)} className={inputCls} rows={2} placeholder="A short sentence about your shop and why customers love it" /></div>
+      </div>
+
+      <h4 className="mt-5 text-[13px] font-extrabold text-navy-deep">Offer banner words</h4>
+      <div className="mt-2 grid gap-3">
+        <div><label className={labelCls}>Small line</label><input value={f.shopBannerEyebrow} onChange={(e) => set("shopBannerEyebrow", e.target.value)} className={inputCls} placeholder="Limited offer" /></div>
+        <div><label className={labelCls}>Banner headline (empty = your first offer below)</label><input value={f.shopBannerTitle} onChange={(e) => set("shopBannerTitle", e.target.value)} className={inputCls} placeholder="e.g. Up to 40% off selected items" /></div>
+        <div><label className={labelCls}>Banner sentence</label><input value={f.shopBannerText} onChange={(e) => set("shopBannerText", e.target.value)} className={inputCls} placeholder="e.g. Seasonal sale on selected items, this week only" /></div>
+      </div>
+
+      <h4 className="mt-5 text-[13px] font-extrabold text-navy-deep">Build your page — drag to reorder</h4>
+      <p className="mt-1 text-[12.5px] text-ink-faint">Drag a row by its handle, or use the arrows. Turn a section off to hide it; hidden sections wait below.</p>
+      <ul className="mt-3 space-y-2">
+        {f.shopSections.map((id, i) => {
+          const meta = ALL_SECTIONS.find((x) => x.id === id);
+          if (!meta) return null;
+          return (
+            <li key={id} draggable onDragStart={() => setDragIdx(i)} onDragEnd={() => setDragIdx(null)}
+              onDragOver={(e) => { e.preventDefault(); if (dragIdx !== null && dragIdx !== i) { moveSection(dragIdx, i); setDragIdx(i); } }}
+              className={`flex items-center gap-2.5 rounded-[12px] border px-3 py-2.5 ${dragIdx === i ? "border-accent bg-mist" : "border-line bg-panel"}`}>
+              <span className="cursor-grab text-[15px] text-ink-faint" aria-hidden>⠿</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-bold text-ink">{meta.name}</span>
+                <span className="block truncate text-[12px] text-ink-faint">{meta.blurb}</span>
+              </span>
+              <button type="button" aria-label={`Move ${meta.name} up`} onClick={() => moveSection(i, i - 1)} className="rounded-full border border-line px-2 py-1 text-[12px] font-bold text-ink-soft hover:bg-mist">↑</button>
+              <button type="button" aria-label={`Move ${meta.name} down`} onClick={() => moveSection(i, i + 1)} className="rounded-full border border-line px-2 py-1 text-[12px] font-bold text-ink-soft hover:bg-mist">↓</button>
+              <button type="button" aria-label={`Hide ${meta.name}`} onClick={() => toggleSection(id, false)} className="rounded-full bg-accent px-3 py-1 text-[12px] font-bold text-white">On</button>
+            </li>
+          );
+        })}
+      </ul>
+      {SECTION_IDS.some((id) => !f.shopSections.includes(id)) && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[12.5px] text-ink-faint">Hidden:</span>
+          {ALL_SECTIONS.filter((x) => !f.shopSections.includes(x.id)).map((x) => (
+            <button key={x.id} type="button" onClick={() => toggleSection(x.id, true)} className="rounded-full border border-line px-3 py-1 text-[12px] font-semibold text-ink-soft hover:bg-mist">+ {x.name}</button>
+          ))}
+        </div>
+      )}
+      <p className="mt-3 text-[12.5px] text-ink-faint">Newsletter subscribers so far: <span className="font-bold text-ink">{page.subscribers?.length || 0}</span></p>
+    </div>
+  );
+
   async function save() {
     if (!page || saving) return;
     setSaving(true);
@@ -283,7 +412,24 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
       </p>
       <div className="mt-4 grid min-w-0 grid-cols-1 items-start gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_290px]">
         <div>
-          <h3 className="text-[14px] font-extrabold text-navy-deep">What kind of shop is this?</h3>
+          <h3 className="text-[14px] font-extrabold text-navy-deep">Shop template</h3>
+          <p className="mt-1 text-[13.5px] text-ink-soft">The whole look of your shop page. Classic is gomostha's own design; Boutique is the editorial template — serif headlines, cream and espresso, pill buttons — fully yours to dress.</p>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            {([{ id: "classic", name: "Classic", blurb: "gomostha's standard shop — cards, hero styles and shop types below." },
+               { id: "boutique", name: "Boutique", blurb: "The editorial template — fonts, colours, hero, banner and drag-and-drop sections." }] as const).map((t) => {
+              const on = f.shopTemplate === t.id;
+              return (
+                <button key={t.id} type="button" onClick={() => set("shopTemplate", t.id)} aria-pressed={on}
+                  className={`rounded-[12px] border px-3.5 py-3 text-left transition ${on ? "border-accent bg-mist" : "border-line bg-panel hover:border-ink-faint"}`}>
+                  <span className="block text-[14px] font-bold text-ink">{t.name}</span>
+                  <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-soft">{t.blurb}</span>
+                </button>
+              );
+            })}
+          </div>
+          {f.shopTemplate === "boutique" && renderBoutiqueControls()}
+
+          <h3 className="mt-7 border-t border-line pt-5 text-[14px] font-extrabold text-navy-deep">What kind of shop is this?</h3>
           <p className="mt-1 text-[13.5px] text-ink-soft">Each trade shows its goods differently — pick yours and the catalogue changes its clothes.</p>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
             {SHOP_TYPES.map((t) => {
@@ -499,6 +645,7 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
             offers={f.shopOffers.filter((t) => t.trim())}
             cardBg={f.shopCardBg}
           />
+          {f.shopTemplate === "boutique" && <p className="mt-2 text-[12.5px] leading-relaxed text-ink-faint">The preview shows the Classic look. For Boutique, save and open your shop — it wears the template live.</p>}
         </div>
       </div>
     </div>

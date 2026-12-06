@@ -86,6 +86,18 @@ export interface PPageConfig {
   shopCardBg?: string;
   shopOfferTag?: string;
   shopReviewsEnabled?: boolean;
+  shopTemplate?: "classic" | "boutique";
+  shopFontPair?: "fraunces" | "playfair" | "modern";
+  shopPrimary?: string;
+  shopDark?: string;
+  shopHeroEyebrow?: string;
+  shopHeroTitle?: string;
+  shopHeroText?: string;
+  shopAnnouncement?: string;
+  shopBannerEyebrow?: string;
+  shopBannerTitle?: string;
+  shopBannerText?: string;
+  shopSections?: string[];
   shopReviewsCount?: number;
   shopCategories?: string[];
 }
@@ -126,6 +138,7 @@ export interface PPage {
   reviews?: PWebsiteReview[];
   picture?: string | null;
   enquiries?: PEnquiry[];
+  subscribers?: string[];
 }
 
 export interface PUsage {
@@ -427,6 +440,20 @@ export interface PShopInfo {
   slug: string;
   name: string;
   picture?: string | null;
+  template?: string;
+  fontPair?: string;
+  primary?: string;
+  dark?: string;
+  heroEyebrow?: string;
+  heroTitle?: string;
+  heroText?: string;
+  announcement?: string;
+  bannerEyebrow?: string;
+  bannerTitle?: string;
+  bannerText?: string;
+  sections?: string[];
+  businessPhone?: string;
+  businessAddress?: string;
   description: string;
   pageUrl: string;
   deliveryInside: number;
@@ -501,6 +528,10 @@ export async function submitEnquiry(pageId: string, body: { name: string; phone:
 export async function fetchShopReviews(slug: string): Promise<PShopReview[]> {
   const res = await api<{ reviews: PShopReview[] }>(Endpoints.shopReviews(slug));
   return res.reviews || [];
+}
+
+export async function subscribeShop(slug: string, email: string): Promise<void> {
+  await api(Endpoints.shopSubscribe(slug), { method: "POST", body: JSON.stringify({ email }) });
 }
 
 export async function postShopReview(

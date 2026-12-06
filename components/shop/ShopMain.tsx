@@ -27,6 +27,7 @@ import {
   type PWholesaleTerms,
 } from "@/api-service/api-service";
 import { CARD_BG_HEX } from "./card-bg";
+import BoutiqueShop from "./BoutiqueShop";
 
 const bdt = (n: number) => `৳${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -420,6 +421,7 @@ export default function ShopMain({ slug }: { slug: string }) {
 
   /* The owner's chosen look (Setup → Website) */
   const acc = ACCENTS[shop.accent || "navy"] || ACCENTS.navy;
+  const isBoutique = shop.template === "boutique" && mode === "retail";
   const heroStyle = shop.heroStyle === "clean" ? "clean" : "cover";
   const cardStyle = shop.cardStyle || "soft";
   const photoShape = shop.photoShape || "portrait";
@@ -469,7 +471,20 @@ export default function ShopMain({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-[1100px] px-4 py-10 sm:px-6" style={{ "--acc": acc.base, "--acc-deep": acc.deep } as React.CSSProperties}>
+    <>
+      {isBoutique ? (
+        <BoutiqueShop
+          shop={shop}
+          products={products}
+          reviews={reviews}
+          cartCount={cartCount}
+          onAdd={addToCart}
+          onOrder={(p) => { setDraft({ product: p, wholesale: false, qty: 1 }); setTimeout(() => document.querySelector('[aria-label="Checkout"]')?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }}
+          onOpenCart={() => { setCartOpen(true); setTimeout(() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }}
+          onReviewsChange={setReviews}
+        />
+      ) : (
+        <div className="mx-auto max-w-[1100px] px-4 py-10 sm:px-6" style={{ "--acc": acc.base, "--acc-deep": acc.deep } as React.CSSProperties}>
       {/* Shop hero — photos make a slider; otherwise the owner's chosen style */}
       {heroImages.length > 0 ? (
         <header className="relative overflow-hidden rounded-[24px] bg-[var(--acc-deep)]">
@@ -602,6 +617,10 @@ export default function ShopMain({ slug }: { slug: string }) {
         </div>
       )}
 
+        </div>
+      )}
+      {(done || draft || (cartOpen && cartItems.length > 0) || cartCount > 0) && (
+        <div className="mx-auto w-full max-w-[1100px] px-4 pb-10 sm:px-6">
       {/* Order success */}
       {done && (
         <div className="mt-6 rounded-[14px] border border-good bg-panel px-5 py-4">
@@ -1096,7 +1115,9 @@ export default function ShopMain({ slug }: { slug: string }) {
         </div>
       )}
 
-      {mode === "retail" && shop.reviewsEnabled && (
+        </div>
+      )}
+      {!isBoutique && mode === "retail" && shop.reviewsEnabled && (
         <section className="mt-14" aria-label="Customer reviews">
           <h2 className="text-[20px] font-bold text-ink">Customer reviews</h2>
           {reviews.length > 0 ? (
@@ -1177,14 +1198,16 @@ export default function ShopMain({ slug }: { slug: string }) {
         </section>
       )}
 
-      <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-[12.5px] text-ink-faint">
-        <span>{shop.name} · Cash on delivery</span>
-        <a href="https://app.gomostha.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-ink-soft transition hover:text-ink">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/gomosto-mark.svg" alt="" className="h-4 w-4 rounded-[4px]" />
-          Powered by gomostha
-        </a>
-      </footer>
-    </div>
+      {!isBoutique && (
+        <footer className="mx-auto mt-12 flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-3 border-t border-line px-4 pb-8 pt-4 text-[12.5px] text-ink-faint sm:px-6">
+          <span>{shop.name} · Cash on delivery</span>
+          <a href="https://app.gomostha.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-ink-soft transition hover:text-ink">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/gomosto-mark.svg" alt="" className="h-4 w-4 rounded-[4px]" />
+            Powered by gomostha
+          </a>
+        </footer>
+      )}
+    </>
   );
 }
