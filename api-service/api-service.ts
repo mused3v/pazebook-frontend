@@ -124,6 +124,7 @@ export interface PPage {
   fbConnected?: boolean;
   subscription?: PSubscription;
   reviews?: PWebsiteReview[];
+  picture?: string | null;
 }
 
 export interface PUsage {
@@ -424,6 +425,7 @@ export interface PShopInfo {
   closed?: boolean;
   slug: string;
   name: string;
+  picture?: string | null;
   description: string;
   pageUrl: string;
   deliveryInside: number;

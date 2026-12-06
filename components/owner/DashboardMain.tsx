@@ -267,6 +267,10 @@ export default function DashboardMain() {
           <section className="mt-5 rounded-2xl border border-line bg-panel">
             <div className="px-4 pt-4 sm:px-6 sm:pt-5">
               <div className="flex items-center gap-2.5">
+                {page.picture && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={page.picture} alt="" className="h-9 w-9 flex-none rounded-full object-cover ring-1 ring-line" />
+                )}
                 <span className={`h-2.5 w-2.5 flex-none rounded-full ${statusDot}`} aria-hidden />
                 <h2 className="min-w-0 truncate text-[17px] font-extrabold text-navy-deep">{page.name}</h2>
                 <span className="ml-auto flex flex-none items-center gap-3">

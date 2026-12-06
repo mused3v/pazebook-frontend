@@ -446,6 +446,10 @@ export default function ShopMain({ slug }: { slug: string }) {
     return (
       <div className="mx-auto max-w-[1100px] px-4 py-10 sm:px-6" style={{ "--acc": acc.base, "--acc-deep": acc.deep } as React.CSSProperties}>
         <header className="rounded-[24px] px-5 py-12 text-center" style={{ background: `color-mix(in srgb, ${acc.base} 9%, transparent)` }}>
+          {shop.picture && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={shop.picture} alt="" className="mx-auto mb-3 h-14 w-14 rounded-full object-cover ring-1 ring-line" />
+          )}
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: acc.base }}>Shop</p>
           <h1 className="mt-1.5 text-[28px] font-black tracking-[-0.02em] text-navy-deep sm:text-[32px]">{shop.name}</h1>
           <p className="mx-auto mt-3 max-w-[46ch] text-[15px] leading-relaxed text-ink-soft">
@@ -489,9 +493,17 @@ export default function ShopMain({ slug }: { slug: string }) {
           </div>
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/5" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 px-5 pb-6 sm:px-7">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">Shop</p>
-            <h1 className="mt-1.5 text-[30px] font-black leading-tight tracking-[-0.02em] text-white sm:text-[36px]">{shop.name}</h1>
-            {heroLine && <p className="mt-1.5 max-w-[56ch] text-[15px] leading-relaxed text-white/85">{heroLine}</p>}
+            <div className="flex items-center gap-3.5">
+              {shop.picture && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={shop.picture} alt="" className="h-12 w-12 flex-none rounded-full object-cover ring-2 ring-white/60" />
+              )}
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">Shop</p>
+                <h1 className="mt-1 text-[30px] font-black leading-tight tracking-[-0.02em] text-white sm:text-[36px]">{shop.name}</h1>
+              </div>
+            </div>
+            {heroLine && <p className="mt-2 max-w-[56ch] text-[15px] leading-relaxed text-white/85">{heroLine}</p>}
           </div>
           {heroImages.length > 1 && (
             <div className="absolute bottom-3 right-5 flex gap-1.5 sm:right-7">
@@ -505,15 +517,31 @@ export default function ShopMain({ slug }: { slug: string }) {
         <header className="relative overflow-hidden rounded-[24px] bg-[var(--acc-deep)]">
           <div className="absolute inset-0" style={{ background: `linear-gradient(125deg, ${acc.deep} 0%, ${acc.base} 92%)` }} />
           <div className="relative px-5 pb-6 pt-16 sm:px-7 sm:pt-24">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">Shop</p>
-            <h1 className="mt-1.5 text-[30px] font-black leading-tight tracking-[-0.02em] text-white sm:text-[36px]">{shop.name}</h1>
-            {heroLine && <p className="mt-1.5 max-w-[56ch] text-[15px] leading-relaxed text-white/85">{heroLine}</p>}
+            <div className="flex items-center gap-3.5">
+              {shop.picture && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={shop.picture} alt="" className="h-12 w-12 flex-none rounded-full object-cover ring-2 ring-white/60" />
+              )}
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">Shop</p>
+                <h1 className="mt-1 text-[30px] font-black leading-tight tracking-[-0.02em] text-white sm:text-[36px]">{shop.name}</h1>
+              </div>
+            </div>
+            {heroLine && <p className="mt-2 max-w-[56ch] text-[15px] leading-relaxed text-white/85">{heroLine}</p>}
           </div>
         </header>
       ) : (
         <header className="rounded-[24px] px-5 py-7 sm:px-7" style={{ background: `color-mix(in srgb, ${acc.base} 9%, transparent)` }}>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: acc.base }}>Shop</p>
-          <h1 className="mt-1.5 text-[30px] font-black leading-tight tracking-[-0.02em] text-navy-deep sm:text-[36px]">{shop.name}</h1>
+          <div className="flex items-center gap-3.5">
+            {shop.picture && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={shop.picture} alt="" className="h-12 w-12 flex-none rounded-full object-cover ring-1 ring-line" />
+            )}
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: acc.base }}>Shop</p>
+              <h1 className="mt-1 text-[30px] font-black leading-tight tracking-[-0.02em] text-navy-deep sm:text-[36px]">{shop.name}</h1>
+            </div>
+          </div>
           {heroLine && <p className="mt-1.5 max-w-[56ch] text-[15.5px] leading-relaxed text-ink-soft">{heroLine}</p>}
           {shop.tagline && shop.description && shop.description !== shop.tagline && (
             <p className="mt-1 max-w-[62ch] text-[14px] leading-relaxed text-ink-faint">{shop.description}</p>
