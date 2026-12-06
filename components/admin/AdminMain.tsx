@@ -158,6 +158,21 @@ export default function AdminMain() {
           </div>
           <p className="mt-0.5 text-[13.5px] text-ink-faint">{detail.page.pageUrl || detail.page.id}{detail.page.category ? ` · ${detail.page.category}` : ""}</p>
 
+          {detail.page.enquiries && detail.page.enquiries.length > 0 && (
+            <section className="mt-5 rounded-2xl border border-line bg-panel px-5 py-4 sm:px-6">
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Service enquiries — custom design / domain / hosting</h3>
+              <ul className="mt-2 divide-y divide-line">
+                {detail.page.enquiries.map((e) => (
+                  <li key={e.id} className="py-2.5 text-[14px]">
+                    <span className="font-bold text-ink">{e.name}</span> <span className="text-ink-soft">· {e.phone} · needs: {e.need}</span>
+                    {e.message && <span className="block text-[13.5px] text-ink-soft">“{e.message}”</span>}
+                    <span className="block text-[12px] text-ink-faint">{new Date(e.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             <section className="rounded-2xl border border-line bg-panel px-5 py-4 sm:px-6">
               <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Owner</h3>

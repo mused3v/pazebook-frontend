@@ -34,6 +34,7 @@ export const Endpoints = {
   marketingDraftApprove: (id: string, draftId: string) => `/pages/${encodeURIComponent(id)}/marketing/drafts/${encodeURIComponent(draftId)}/approve`,
   marketingDraftReject: (id: string, draftId: string) => `/pages/${encodeURIComponent(id)}/marketing/drafts/${encodeURIComponent(draftId)}/reject`,
   marketingAdvice: (id: string) => `/pages/${encodeURIComponent(id)}/marketing/advice`,
+  enquiries: (id: string) => `/pages/${encodeURIComponent(id)}/enquiries`,
   shopWholesale: (slug: string) => `/shop/${encodeURIComponent(slug)}/wholesale`,
   wholesaleCode: (id: string) => `/pages/${encodeURIComponent(id)}/wholesale-code`,
   usage: (id: string) => `/pages/${encodeURIComponent(id)}/usage`,

@@ -125,6 +125,7 @@ export interface PPage {
   subscription?: PSubscription;
   reviews?: PWebsiteReview[];
   picture?: string | null;
+  enquiries?: PEnquiry[];
 }
 
 export interface PUsage {
@@ -484,6 +485,17 @@ export async function rejectMarketingDraft(pageId: string, draftId: string): Pro
 export async function fetchMarketingAdvice(pageId: string): Promise<string> {
   const res = await api<{ advice: string }>(Endpoints.marketingAdvice(pageId));
   return res.advice || "";
+}
+
+export interface PEnquiry {
+  id: string; name: string; phone: string;
+  need: "custom-design" | "domain" | "hosting" | "everything";
+  message: string; createdAt: string;
+}
+
+export async function submitEnquiry(pageId: string, body: { name: string; phone: string; need: string; message: string }): Promise<PEnquiry[]> {
+  const res = await api<{ enquiries: PEnquiry[] }>(Endpoints.enquiries(pageId), { method: "POST", body: JSON.stringify(body) });
+  return res.enquiries || [];
 }
 
 export async function fetchShopReviews(slug: string): Promise<PShopReview[]> {

@@ -9,7 +9,8 @@
  */
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { deletePageReview, patchPageConfig, type PPage, type PProduct, type PWebsiteReview } from "@/api-service/api-service";
+import { deletePageReview, patchPageConfig, submitEnquiry, type PPage, type PProduct, type PWebsiteReview } from "@/api-service/api-service";
+import { ApiError } from "@/api-service/interceptor";
 import { CARD_BG_HEX, CARD_BG_OPTIONS } from "@/components/shop/card-bg";
 import { compressImage } from "./compress-image";
 
@@ -203,6 +204,10 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
   const [saving, setSaving] = useState(false);
 
   const [siteReviews, setSiteReviews] = useState<PWebsiteReview[]>(pages[0]?.reviews || []);
+  const [enqOpen, setEnqOpen] = useState(false);
+  const [enq, setEnq] = useState({ name: "", phone: "", need: "custom-design", message: "" });
+  const [enqBusy, setEnqBusy] = useState(false);
+  const [enqSent, setEnqSent] = useState(false);
   useEffect(() => {
     const p = pages.find((x) => x.id === pageId) || pages[0];
     if (p) {
@@ -212,6 +217,20 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId]);
+
+  const sendEnquiry = async () => {
+    if (!page || enqBusy) return;
+    setEnqBusy(true);
+    try {
+      await submitEnquiry(page.id, enq);
+      setEnqSent(true);
+      toast.success("Enquiry sent — we will contact you soon.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not send the enquiry. Please try again.");
+    } finally {
+      setEnqBusy(false);
+    }
+  };
 
   const removeReview = async (r: PWebsiteReview) => {
     if (!page) return;
@@ -431,6 +450,37 @@ export default function WebsiteSettingsForm({ pages }: { pages: PPage[] }) {
               {saving ? "Saving…" : "Save website settings"}
             </button>
             <span className="text-[13px] text-ink-soft">{dirty ? "Unsaved changes — your shop still wears the old look." : "Everything here is saved."}</span>
+          </div>
+
+          {/* Service enquiry — custom design, domain, hosting (owner, 2026-12-06) */}
+          <div className="mt-6 rounded-[14px] border border-line px-4 py-4">
+            <p className="text-[14.5px] font-bold text-ink">Want a fully custom website?</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">The gomostha team can design a custom website for your business, set up your own domain name, and host it for you — beyond this shop.</p>
+            {enqSent ? (
+              <p className="mt-3 rounded-[10px] bg-mist px-3.5 py-2.5 text-[13.5px] font-semibold text-ink">Enquiry received — thank you. We will call you soon to talk about your website.</p>
+            ) : !enqOpen ? (
+              <button type="button" onClick={() => setEnqOpen(true)} className="mt-3 rounded-full bg-accent px-4 py-2 text-[13px] font-bold text-white transition hover:opacity-90">Enquire for custom design, domain &amp; hosting</button>
+            ) : (
+              <div className="mt-3 grid gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div><label className={labelCls}>Your name</label><input value={enq.name} onChange={(e) => setEnq({ ...enq, name: e.target.value })} className={inputCls} placeholder="e.g. Arif Rahman" /></div>
+                  <div><label className={labelCls}>Phone / WhatsApp</label><input value={enq.phone} onChange={(e) => setEnq({ ...enq, phone: e.target.value })} className={inputCls} placeholder="01XXXXXXXXX" /></div>
+                </div>
+                <div>
+                  <label className={labelCls}>What do you need?</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {([["custom-design", "Custom website design"], ["domain", "Domain"], ["hosting", "Hosting"], ["everything", "Everything"]] as const).map(([v, label]) => (
+                      <button key={v} type="button" onClick={() => setEnq({ ...enq, need: v })} className={`rounded-full border px-3 py-1.5 text-[12.5px] font-semibold transition ${enq.need === v ? "border-accent bg-accent text-white" : "border-line bg-panel text-ink hover:bg-mist"}`}>{label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div><label className={labelCls}>Anything we should know? (optional)</label><textarea value={enq.message} onChange={(e) => setEnq({ ...enq, message: e.target.value })} className={inputCls} rows={2} placeholder="e.g. I want a website like my Facebook Page, with my own .com domain" /></div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={sendEnquiry} disabled={enqBusy} className="rounded-full bg-accent px-4 py-2 text-[13px] font-bold text-white transition hover:opacity-90 disabled:opacity-50">{enqBusy ? "Sending…" : "Send enquiry"}</button>
+                  <button type="button" onClick={() => setEnqOpen(false)} className="rounded-full border border-line px-4 py-2 text-[13px] font-bold text-ink-soft transition hover:bg-mist">Cancel</button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
