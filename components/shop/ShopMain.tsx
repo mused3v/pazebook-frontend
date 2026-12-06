@@ -302,8 +302,8 @@ export default function ShopMain({ slug }: { slug: string }) {
   const cartCount = cartItems.reduce((a, x) => a + x.qty, 0);
   const cartSubtotal = cartItems.reduce((a, x) => a + x.p.Price * x.qty, 0);
   const cartDelivery = !shop || cartItems.length === 0 ? 0 : shop.freeDeliveryAbove > 0 && cartSubtotal >= shop.freeDeliveryAbove ? 0 : form.area === "outside" ? shop.deliveryOutside : shop.deliveryInside;
-  function addToCart(p: PProduct) {
-    const pick = pickOf(p);
+  function addToCart(p: PProduct, explicitPick?: { size?: string; color?: string }) {
+    const pick = explicitPick || pickOf(p);
     const key = `${p.ID}|${pick.size || ""}|${pick.color || ""}`;
     setCart((c) => ({ ...c, [key]: { qty: (c[key]?.qty || 0) + 1, size: pick.size, color: pick.color } }));
     toast.success(`${p.Name} — added to your cart`);
@@ -478,9 +478,9 @@ export default function ShopMain({ slug }: { slug: string }) {
           products={products}
           reviews={reviews}
           cartCount={cartCount}
-          onAdd={addToCart}
-          onOrder={(p) => { setDraft({ product: p, wholesale: false, qty: 1 }); setTimeout(() => document.querySelector('[aria-label="Checkout"]')?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }}
-          onOpenCart={() => { setCartOpen(true); setTimeout(() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }}
+          onAdd={(p, pick) => addToCart(p, pick)}
+          onOrder={(p, pick) => { if (pick) setSel((m) => ({ ...m, [p.ID]: { ...m[p.ID], ...pick } })); setDraft({ product: p, wholesale: false, qty: 1 }); }}
+          onOpenCart={() => setCartOpen(true)}
           onReviewsChange={setReviews}
         />
       ) : (
@@ -621,9 +621,12 @@ export default function ShopMain({ slug }: { slug: string }) {
       )}
       {(done || draft || (cartOpen && cartItems.length > 0) || cartCount > 0) && (
         <div className="mx-auto w-full max-w-[1100px] px-4 pb-10 sm:px-6">
+      {isBoutique && (draft || (cartOpen && cartItems.length > 0)) && (
+        <button type="button" aria-label="Close panel" onClick={() => { setDraft(null); setCartOpen(false); }} className="fixed inset-0 z-[60] cursor-default bg-black/50" />
+      )}
       {/* Order success */}
       {done && (
-        <div className="mt-6 rounded-[14px] border border-good bg-panel px-5 py-4">
+        <div className={isBoutique ? "fixed inset-x-3 top-3 z-[70] mx-auto w-auto max-w-[560px] rounded-[14px] border border-good bg-panel px-5 py-4 shadow-2xl" : "mt-6 rounded-[14px] border border-good bg-panel px-5 py-4"}>
           <p className="text-[15.5px] font-bold text-ink">Order received — {done.orderId}</p>
           <p className="mt-1 text-[14px] text-ink-soft">
             Total {bdt(done.total)}, cash on delivery. The shop will confirm your order shortly — keep your phone nearby.
@@ -634,7 +637,7 @@ export default function ShopMain({ slug }: { slug: string }) {
 
       {/* Checkout panel */}
       {draft && (
-        <section className="mt-6 rounded-[14px] border border-line bg-panel px-5 py-5" aria-label="Checkout">
+        <section className={isBoutique ? "fixed inset-x-3 top-[3vh] z-[70] mx-auto max-h-[94vh] w-auto max-w-[620px] overflow-y-auto rounded-[14px] border border-line bg-panel px-5 py-5 shadow-2xl" : "mt-6 rounded-[14px] border border-line bg-panel px-5 py-5"} aria-label="Checkout">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-[17px] font-extrabold text-navy-deep">{draft.product.Name}</h2>
@@ -703,7 +706,7 @@ export default function ShopMain({ slug }: { slug: string }) {
 
       {/* Cart checkout — the whole basket placed as ONE order */}
       {mode === "retail" && cartOpen && cartItems.length > 0 && (
-        <section ref={cartRef} className="mt-6 rounded-[14px] border border-line bg-panel px-5 py-5" aria-label="Your cart">
+        <section ref={cartRef} className={isBoutique ? "fixed inset-x-3 bottom-[3vh] z-[70] mx-auto max-h-[88vh] w-auto max-w-[880px] overflow-y-auto rounded-[14px] border border-line bg-panel px-5 py-5 shadow-2xl" : "mt-6 rounded-[14px] border border-line bg-panel px-5 py-5"} aria-label="Your cart">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-[17px] font-extrabold text-navy-deep">Your cart</h2>

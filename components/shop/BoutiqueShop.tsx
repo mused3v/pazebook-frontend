@@ -8,30 +8,232 @@
    Everything the owner can change lives in the Website tab: template,
    font pair, primary + dark colors, hero and banner copy, the
    announcement line, and the section order (drag-and-drop). Sections
-   render in exactly the owner's saved order. */
+   render in exactly the owner's saved order.
+   Tapping a product opens its own product PAGE (owner, 2026-12-06,
+   cloned from the reference he attached): breadcrumb, big photo with
+   badges, price + Save %, colour/size boxes, ADD TO BAG and ORDER NOW
+   buttons, delivery/returns info boxes, At a Glance, Description and
+   Handpicked For You. Ordering never scrolls the page — the checkout
+   and cart open as overlay sheets (wired in ShopMain). */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { ApiError } from "@/api-service/interceptor";
 import { postShopReview, subscribeShop, type PProduct, type PShopInfo, type PShopReview } from "@/api-service/api-service";
 
 const bdt = (n: number) => `৳${Math.round(n).toLocaleString("en-IN")}`;
 const TONES = ["oklch(0.88 0.06 45)", "oklch(0.9 0.04 150)", "oklch(0.86 0.05 250)", "oklch(0.92 0.06 90)"];
+const SALE_RED = "#D92D20";
 const DISPLAY_FONTS: Record<string, string> = {
   fraunces: '"Fraunces", Georgia, serif',
   playfair: '"Playfair Display", Georgia, serif',
   modern: '"Inter", ui-sans-serif, system-ui, sans-serif',
 };
+type Pick = { size?: string; color?: string };
 
 const scrollTo = (id: string) => document.getElementById(`bq-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+const splitOptions = (v: string) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
+const sizeOptions = (p: PProduct) => splitOptions(p.Size).filter((x) => x.toLowerCase() !== "standard");
+const colorOptions = (p: PProduct) => splitOptions(p.Color);
 
-function Stars({ n, color }: { n: number; color: string }) {
+function Stars({ n, color, size = 12 }: { n: number; color: string; size?: number }) {
   return (
     <span className="flex items-center gap-0.5" aria-label={`${n} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill={i <= Math.round(n) ? color : "none"} stroke={color} strokeWidth="1.8" aria-hidden><path d="M12 3.6l2.5 5.1 5.6.8-4 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-4 5.6-.8z" strokeLinejoin="round" /></svg>
+        <svg key={i} width={size} height={size} viewBox="0 0 24 24" fill={i <= Math.round(n) ? color : "none"} stroke={color} strokeWidth="1.8" aria-hidden><path d="M12 3.6l2.5 5.1 5.6.8-4 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-4 5.6-.8z" strokeLinejoin="round" /></svg>
       ))}
     </span>
+  );
+}
+
+const PackageIcon = ({ dark, size = 40 }: { dark: string; size?: number }) => (
+  <svg className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" width={size} height={size} style={{ color: `${dark}66` }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>
+);
+
+/* ── The product page (the reference clone) ──────────────────────── */
+function ProductView({
+  shop, p, products, primary, dark, muted, line, onBack, onAdd, onOrder, onView, wished, onWish,
+}: {
+  shop: PShopInfo; p: PProduct; products: PProduct[];
+  primary: string; dark: string; muted: string; line: string;
+  onBack: (cat?: string) => void;
+  onAdd: (p: PProduct, pick?: Pick) => void;
+  onOrder: (p: PProduct, pick?: Pick) => void;
+  onView: (p: PProduct) => void;
+  wished: Set<string>; onWish: (id: string) => void;
+}) {
+  const sizes = sizeOptions(p);
+  const colors = colorOptions(p);
+  const [size, setSize] = useState<string | undefined>(sizes[0]);
+  const [color, setColor] = useState<string | undefined>(colors[0]);
+  const [descOpen, setDescOpen] = useState(true);
+  useEffect(() => { setSize(sizeOptions(p)[0]); setColor(colorOptions(p)[0]); }, [p.ID]);
+  const out = p.Stock <= 0;
+  const savePct = p.OldPrice && p.OldPrice > p.Price ? Math.round((1 - p.Price / p.OldPrice) * 100) : 0;
+  const badge = p.OfferTag || shop.offerTag || "";
+  const offerLine = (shop.offers || [])[0] || "";
+  const related = products.filter((x) => x.ID !== p.ID && (p.Category ? x.Category === p.Category : true)).slice(0, 4);
+  const glance = [
+    p.Category ? `Category: ${p.Category}` : "",
+    sizes.length ? `Sizes: ${sizes.join(", ")}` : "",
+    colors.length ? `Colour: ${colors.join(", ")}` : "",
+    "Cash on delivery",
+    out ? "Sold out right now" : `In stock — ${p.Stock} available`,
+    p.Rating ? `Rated ${p.Rating.toFixed(1)} out of 5` : "",
+  ].filter(Boolean);
+  const bullets = [
+    `${p.Name} — ${bdt(p.Price)}${p.OldPrice && p.OldPrice > p.Price ? `, marked down from ${bdt(p.OldPrice)} (save ${savePct}%)` : ""}.`,
+    p.Category ? `From the shop's ${p.Category} collection.` : "",
+    sizes.length ? `Available in sizes ${sizes.join(", ")}.` : "",
+    colors.length ? `Available in ${colors.join(", ")}.` : "",
+    p.DeliveryInfo || "Cash on delivery — pay when your order arrives at your door.",
+  ].filter(Boolean);
+
+  const boxBtn = "flex h-11 min-w-11 items-center justify-center border px-3 text-[14px] font-medium transition";
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-4 pt-6 sm:px-6">
+      {/* Breadcrumb */}
+      <nav className="flex flex-wrap items-center gap-1.5 text-[13px]" style={{ color: muted }} aria-label="Breadcrumb">
+        <button type="button" onClick={() => onBack()} className="hover:underline">Home</button>
+        <span aria-hidden>/</span>
+        {p.Category && (<><button type="button" onClick={() => onBack(p.Category)} className="hover:underline">{p.Category}</button><span aria-hidden>/</span></>)}
+        <span className="max-w-[46vw] truncate font-medium" style={{ color: dark }}>{p.Name}</span>
+      </nav>
+
+      <div className="mt-5 grid items-start gap-10 md:grid-cols-2">
+        {/* Photo */}
+        <div className="relative overflow-hidden rounded-2xl" style={{ background: TONES[0] }}>
+          {p.Photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={p.Photo} alt={p.Name} className="aspect-[4/5] w-full object-cover" />
+          ) : (
+            <span className="relative block aspect-[4/5]"><PackageIcon dark={dark} /></span>
+          )}
+          <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+            {badge && <span className="bg-white px-2.5 py-1 text-[12px] font-medium shadow-sm" style={{ color: dark }}>{badge}</span>}
+            {savePct > 0 && <span className="bg-white px-2.5 py-1 text-[12px] font-semibold uppercase tracking-wide shadow-sm" style={{ color: SALE_RED }}>Sale</span>}
+          </div>
+          {out && <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold" style={{ color: dark }}>Sold out</span>}
+        </div>
+
+        {/* Details */}
+        <div className="min-w-0">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[15px] font-bold lowercase tracking-tight" style={{ color: dark }}>{shop.name}</p>
+            <button type="button" aria-label={wished.has(p.ID) ? "Remove from wishlist" : "Add to wishlist"} onClick={() => onWish(p.ID)} className="flex h-10 w-10 flex-none items-center justify-center rounded-full border transition hover:opacity-70" style={{ borderColor: line, color: dark }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill={wished.has(p.ID) ? SALE_RED : "none"} stroke={wished.has(p.ID) ? SALE_RED : "currentColor"} strokeWidth="1.8" aria-hidden><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.6 3.5 7 5.4 5 7.9 5c1.6 0 3.2.9 4.1 2.3C12.9 5.9 14.5 5 16.1 5c2.5 0 4.4 2 4.4 4.6 0 3.6-3.5 6.9-8.5 10.9z" strokeLinejoin="round" /></svg>
+            </button>
+          </div>
+          <h1 className="mt-1 text-[20px] font-medium leading-snug" style={{ color: dark }}>{p.Name}</h1>
+
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <span className="text-[22px] font-bold" style={{ color: savePct > 0 ? SALE_RED : dark }}>{bdt(p.Price)}</span>
+            {p.OldPrice && p.OldPrice > p.Price && <span className="text-[16px] line-through" style={{ color: muted }}>{bdt(p.OldPrice)}</span>}
+            {savePct > 0 && <span className="text-[15px] font-semibold" style={{ color: SALE_RED }}>Save {savePct}%</span>}
+          </div>
+          {offerLine && <p className="mt-1.5 text-[13.5px] font-medium" style={{ color: SALE_RED }}>{offerLine}</p>}
+          {typeof p.Rating === "number" && p.Rating > 0 && (
+            <p className="mt-2.5 flex items-center gap-2 text-[13px]" style={{ color: muted }}><Stars n={p.Rating} color={primary} size={14} /> {p.Rating.toFixed(1)} / 5</p>
+          )}
+
+          {colors.length > 0 && (
+            <div className="mt-6">
+              <p className="text-[14px]" style={{ color: dark }}>Colour: <span className="font-semibold">{color}</span></p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {colors.map((c) => (
+                  <button key={c} type="button" onClick={() => setColor(c)} aria-pressed={color === c} className={boxBtn} style={color === c ? { background: dark, color: "#fff", borderColor: dark } : { borderColor: line, color: dark }}>{c}</button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {sizes.length > 0 && (
+            <div className="mt-6">
+              <p className="text-[14px]" style={{ color: dark }}>Select a Size:</p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {sizes.map((sz) => (
+                  <button key={sz} type="button" onClick={() => setSize(sz)} aria-pressed={size === sz} className={boxBtn} style={size === sz ? { background: dark, color: "#fff", borderColor: dark } : { borderColor: line, color: dark }}>{sz}</button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <p className="mt-5 text-[13.5px] font-medium" style={{ color: out ? SALE_RED : "#1F8A4C" }}>{out ? "Sold out — message the shop on Facebook to ask about restock." : `In stock — ${p.Stock} available`}</p>
+
+          <div className="mt-4 grid gap-2.5">
+            <button type="button" disabled={out} onClick={() => onAdd(p, { size, color })} className="w-full rounded-[6px] py-3.5 text-[15px] font-bold uppercase tracking-wide text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40" style={{ background: dark }}>Add to bag</button>
+            <button type="button" disabled={out} onClick={() => onOrder(p, { size, color })} className="w-full rounded-[6px] py-3.5 text-[15px] font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40" style={{ background: primary }}>Order now — cash on delivery</button>
+          </div>
+
+          {/* Info boxes — delivery, returns, assurance: the shop's real facts */}
+          <div className="mt-6 divide-y rounded-[8px] border text-[13.5px] leading-relaxed" style={{ borderColor: line, color: dark }}>
+            <p className="flex gap-2.5 px-4 py-3.5">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="mt-0.5 flex-none" aria-hidden><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>
+              <span>{p.DeliveryInfo || <>Delivery {bdt(shop.deliveryInside)} inside the city{shop.deliveryEtaInside ? ` (${shop.deliveryEtaInside})` : ""} · {bdt(shop.deliveryOutside)} outside{shop.deliveryEtaOutside ? ` (${shop.deliveryEtaOutside})` : ""}.{shop.freeDeliveryAbove > 0 ? ` Free delivery on orders over ${bdt(shop.freeDeliveryAbove)}.` : ""}</>}</span>
+            </p>
+            <p className="flex gap-2.5 px-4 py-3.5">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="mt-0.5 flex-none" aria-hidden><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+              <span>{shop.returnPolicy ? <>Returns: {shop.returnPolicy}</> : "Cash on delivery — check your product when it arrives, and pay at your door."}</span>
+            </p>
+            <p className="flex gap-2.5 px-4 py-3.5">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" className="mt-0.5 flex-none" aria-hidden><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>
+              <span>Worry-free: the shop confirms every order before shipping — no advance payment, ever.</span>
+            </p>
+          </div>
+
+          {/* Handpicked For You */}
+          {related.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-[16px] font-semibold" style={{ color: dark }}>Handpicked For You</h2>
+              <div className="mt-3.5 grid grid-cols-2 gap-4">
+                {related.map((r, i) => (
+                  <button key={r.ID} type="button" onClick={() => onView(r)} className="group min-w-0 text-left">
+                    <span className="relative block overflow-hidden rounded-xl" style={{ background: TONES[i % TONES.length] }}>
+                      {r.Photo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={r.Photo} alt="" className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                      ) : (
+                        <span className="relative block aspect-[4/5]"><PackageIcon dark={dark} size={30} /></span>
+                      )}
+                    </span>
+                    <span className="mt-2 block text-[12px] font-bold lowercase" style={{ color: dark }}>{shop.name}</span>
+                    <span className="block truncate text-[13px]" style={{ color: dark }}>{r.Name}</span>
+                    <span className="mt-0.5 flex items-baseline gap-1.5 text-[13px]">
+                      <span className="font-bold" style={{ color: r.OldPrice && r.OldPrice > r.Price ? SALE_RED : dark }}>{bdt(r.Price)}</span>
+                      {r.OldPrice && r.OldPrice > r.Price && <span className="text-[12px] line-through" style={{ color: muted }}>{bdt(r.OldPrice)}</span>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* At a Glance + Description */}
+      <div className="mt-12 max-w-3xl">
+        <h2 className="text-[16px] font-semibold" style={{ color: dark }}>At a Glance</h2>
+        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+          {glance.map((g) => (
+            <li key={g} className="flex items-center gap-1.5 text-[13.5px]" style={{ color: dark }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1F8A4C" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5l5 5L20 6.5" /></svg>
+              {g}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-8 border-t pt-5" style={{ borderColor: line }}>
+          <button type="button" onClick={() => setDescOpen((v) => !v)} aria-expanded={descOpen} className="flex w-full items-center justify-between text-[16px] font-semibold" style={{ color: dark }}>
+            Description
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`transition-transform ${descOpen ? "rotate-180" : ""}`} aria-hidden><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+          {descOpen && (
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[14px] leading-relaxed" style={{ color: dark }}>
+              {bullets.map((b) => <li key={b}>{b}</li>)}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -42,8 +244,8 @@ export default function BoutiqueShop({
   products: PProduct[];
   reviews: PShopReview[];
   cartCount: number;
-  onAdd: (p: PProduct) => void;
-  onOrder: (p: PProduct) => void;
+  onAdd: (p: PProduct, pick?: Pick) => void;
+  onOrder: (p: PProduct, pick?: Pick) => void;
   onOpenCart: () => void;
   onReviewsChange: (r: PShopReview[]) => void;
 }) {
@@ -65,6 +267,12 @@ export default function BoutiqueShop({
   const [revOpen, setRevOpen] = useState(false);
   const [revDraft, setRevDraft] = useState({ name: "", role: "", rating: 5, text: "" });
   const [revBusy, setRevBusy] = useState(false);
+  /* The product page: tapping a product opens it (never a scroll). */
+  const [view, setView] = useState<PProduct | null>(null);
+  const [wished, setWished] = useState<Set<string>>(new Set());
+  useEffect(() => { if (view) window.scrollTo({ top: 0 }); }, [view]);
+  const openProduct = (p: PProduct) => setView(p);
+  const toggleWish = (id: string) => setWished((w) => { const n = new Set(w); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const categories = useMemo<string[]>(() => {
     const fromConfig = (shop.categories || []).filter((x): x is string => Boolean(x));
@@ -86,7 +294,7 @@ export default function BoutiqueShop({
     return [...own, ...fromProducts].slice(0, 3);
   }, [shop.heroImages, products]);
 
-  const pickCategory = (c: string) => { setActiveCat(c); scrollTo("products"); };
+  const pickCategory = (c: string) => { setView(null); setActiveCat(c); requestAnimationFrame(() => scrollTo("products")); };
 
   const subscribe = async () => {
     if (subBusy) return;
@@ -143,7 +351,7 @@ export default function BoutiqueShop({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={heroPhotos[i]} alt="" className="absolute inset-0 h-full w-full object-cover" loading={i === 0 ? "eager" : "lazy"} />
               ) : (
-                <svg className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2" style={{ color: `${dark}66` }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>
+                <PackageIcon dark={dark} />
               )}
             </div>
           ))}
@@ -182,7 +390,7 @@ export default function BoutiqueShop({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
                   ) : (
-                    <svg className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2" style={{ color: `${dark}66` }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>
+                    <PackageIcon dark={dark} />
                   )}
                 </span>
                 <span className="mt-3 block text-xs font-medium uppercase tracking-wider" style={{ color: muted }}>{c}</span>
@@ -215,14 +423,12 @@ export default function BoutiqueShop({
               return (
                 <div key={p.ID} className="group min-w-0">
                   <div className="relative overflow-hidden rounded-2xl" style={{ background: TONES[i % TONES.length] }}>
-                    <button type="button" onClick={() => onOrder(p)} className="block w-full" aria-label={`Order ${p.Name}`}>
+                    <button type="button" onClick={() => openProduct(p)} className="block w-full" aria-label={`View ${p.Name}`}>
                       {p.Photo ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={p.Photo} alt={p.Name} className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
                       ) : (
-                        <span className="relative block aspect-[4/5]">
-                          <svg className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2" style={{ color: `${dark}66` }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>
-                        </span>
+                        <span className="relative block aspect-[4/5]"><PackageIcon dark={dark} /></span>
                       )}
                     </button>
                     {badge && <span className="absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-medium" style={{ background: dark, color: bg }}>{badge}</span>}
@@ -237,7 +443,7 @@ export default function BoutiqueShop({
                   <div className="mt-3 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       {p.Category && <p className="text-xs uppercase tracking-wider" style={{ color: muted }}>{p.Category}</p>}
-                      <button type="button" onClick={() => onOrder(p)} className="block max-w-full truncate text-left font-medium hover:opacity-70" style={{ color: dark }}>{p.Name}</button>
+                      <button type="button" onClick={() => openProduct(p)} className="block max-w-full truncate text-left font-medium hover:opacity-70" style={{ color: dark }}>{p.Name}</button>
                       {typeof p.Rating === "number" && p.Rating > 0 && (
                         <p className="mt-1 flex items-center gap-1 text-xs" style={{ color: muted }}>
                           <svg width="12" height="12" viewBox="0 0 24 24" fill={primary} aria-hidden><path d="M12 3.6l2.5 5.1 5.6.8-4 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-4 5.6-.8z" /></svg>
@@ -333,13 +539,12 @@ export default function BoutiqueShop({
 
       {shop.sections?.includes("announcement") && sectionEls.announcement}
 
-      {/* Header — the template's own: links, serif logo, icons */}
       <header className="border-b" style={{ borderColor: line, background: bg }}>
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <nav className="hidden flex-1 items-center gap-6 text-[14.5px] font-medium md:flex" style={{ color: dark }}>
-            <button type="button" onClick={() => scrollTo("products")} className="hover:opacity-70">Shop</button>
-            {categories.length > 0 && <button type="button" onClick={() => scrollTo("categories")} className="hover:opacity-70">Categories</button>}
-            {(shop.bannerTitle || (shop.offers || []).length > 0) && <button type="button" onClick={() => scrollTo("offer")} className="hover:opacity-70">Sale</button>}
+            <button type="button" onClick={() => pickCategory("All")} className="hover:opacity-70">Shop</button>
+            {categories.length > 0 && <button type="button" onClick={() => { setView(null); requestAnimationFrame(() => scrollTo("categories")); }} className="hover:opacity-70">Categories</button>}
+            {(shop.bannerTitle || (shop.offers || []).length > 0) && <button type="button" onClick={() => { setView(null); requestAnimationFrame(() => scrollTo("offer")); }} className="hover:opacity-70">Sale</button>}
           </nav>
           <div className="flex flex-1 items-center gap-2.5 md:justify-center">
             {shop.picture && (
@@ -349,7 +554,7 @@ export default function BoutiqueShop({
             <span className="truncate text-[26px] font-bold leading-none" style={{ fontFamily: display, color: dark }}>{shop.name}<span style={{ color: primary }}>.</span></span>
           </div>
           <div className="flex flex-1 items-center justify-end gap-2">
-            <button type="button" aria-label="Search products" onClick={() => setSearchOpen((v) => !v)} className="flex h-10 w-10 items-center justify-center rounded-full border transition hover:opacity-70" style={{ borderColor: line, color: dark }}>
+            <button type="button" aria-label="Search products" onClick={() => { setView(null); setSearchOpen((v) => !v); }} className="flex h-10 w-10 items-center justify-center rounded-full border transition hover:opacity-70" style={{ borderColor: line, color: dark }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
             </button>
             <button type="button" aria-label="Open cart" onClick={onOpenCart} className="relative flex h-10 w-10 items-center justify-center rounded-full border transition hover:opacity-70" style={{ borderColor: line, color: dark }}>
@@ -358,18 +563,27 @@ export default function BoutiqueShop({
             </button>
           </div>
         </div>
-        {searchOpen && (
+        {searchOpen && !view && (
           <div className="mx-auto w-full max-w-7xl px-4 pb-4 sm:px-6">
-            <input autoFocus value={query} onChange={(e) => { setQuery(e.target.value); }} onKeyUp={() => scrollTo("products")} placeholder="Search products…" className="w-full rounded-full border px-5 py-3 text-[14.5px] outline-none" style={{ borderColor: line, background: bg, color: dark }} />
+            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products…" className="w-full rounded-full border px-5 py-3 text-[14.5px] outline-none" style={{ borderColor: line, background: bg, color: dark }} />
           </div>
         )}
       </header>
 
       <main>
-        {order.map((id) => sectionEls[id] || null)}
+        {view ? (
+          <ProductView
+            shop={shop} p={view} products={products}
+            primary={primary} dark={dark} muted={muted} line={line}
+            onBack={(cat) => { if (cat) pickCategory(cat); else setView(null); }}
+            onAdd={onAdd} onOrder={onOrder}
+            onView={openProduct} wished={wished} onWish={toggleWish}
+          />
+        ) : (
+          order.map((id) => sectionEls[id] || null)
+        )}
       </main>
 
-      {/* Footer — the template's dark footer */}
       <footer className="mt-20" style={{ background: dark, color: bg }}>
         <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4">
           <div>
@@ -387,15 +601,15 @@ export default function BoutiqueShop({
           <nav>
             <p className="font-medium">Help</p>
             <ul className="mt-3 space-y-2 text-sm" style={{ color: `${bg}99` }}>
-              <li><button type="button" onClick={() => scrollTo("perks")} className="hover:opacity-70">Delivery</button></li>
+              <li><button type="button" onClick={() => { setView(null); requestAnimationFrame(() => scrollTo("perks")); }} className="hover:opacity-70">Delivery</button></li>
               {shop.returnPolicy && <li><span>{`Returns: ${shop.returnPolicy.slice(0, 60)}${shop.returnPolicy.length > 60 ? "…" : ""}`}</span></li>}
-              <li><button type="button" onClick={() => scrollTo("reviews")} className="hover:opacity-70">Reviews</button></li>
+              <li><button type="button" onClick={() => { setView(null); requestAnimationFrame(() => scrollTo("reviews")); }} className="hover:opacity-70">Reviews</button></li>
             </ul>
           </nav>
           <nav>
             <p className="font-medium">Company</p>
             <ul className="mt-3 space-y-2 text-sm" style={{ color: `${bg}99` }}>
-              <li><button type="button" onClick={() => scrollTo("hero")} className="hover:opacity-70">About</button></li>
+              <li><button type="button" onClick={() => { setView(null); requestAnimationFrame(() => scrollTo("hero")); }} className="hover:opacity-70">About</button></li>
               {shop.pageUrl && <li><a href={shop.pageUrl} target="_blank" rel="noreferrer" className="hover:opacity-70">Facebook Page</a></li>}
               {shop.businessAddress && <li><span>{shop.businessAddress}</span></li>}
             </ul>

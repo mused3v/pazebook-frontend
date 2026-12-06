@@ -24,6 +24,8 @@ export interface PProduct {
   Rating?: number;
   /** Short per-product offer label shown as a tag on the card photo. */
   OfferTag?: string;
+  /** The product's own delivery note, when the owner wrote one. */
+  DeliveryInfo?: string;
   /** Shop category this product belongs to (owner-created list). */
   Category?: string;
 }
