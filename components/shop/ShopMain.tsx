@@ -830,10 +830,14 @@ export default function ShopMain({ slug }: { slug: string }) {
       )}
 
       <div className="mx-auto w-full max-w-[1100px] px-4 sm:px-6">
+      {/* Classic catalogue + detail below render ONLY for the classic
+          template: BoutiqueShop carries its own product list and
+          product view, so rendering these too gave boutique shops
+          TWO product lists (owner, 2026-12-07). */}
       {/* FASHION — the owner's reference card (2026-12-04): a wide
           card, the WHOLE photo on the left — never cropped — with
           the details on the right */}
-      {mode === "retail" && isFashion && detail && (
+      {!isBoutique && mode === "retail" && isFashion && detail && (
         <section ref={detailRef} className="mt-10 scroll-mt-4" aria-label="Product details">
           <div className="grid gap-8 md:grid-cols-2">
             <div className="relative aspect-[3/4] bg-[#f6f6f6]">
@@ -907,7 +911,7 @@ export default function ShopMain({ slug }: { slug: string }) {
         </section>
       )}
 
-      {mode === "retail" && isFashion && (
+      {!isBoutique && mode === "retail" && isFashion && (
         <section className="mt-12" aria-label="Products">
           <h2 className="text-[24px] font-normal text-ink">Our products</h2>
           <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
@@ -958,7 +962,7 @@ export default function ShopMain({ slug }: { slug: string }) {
       {/* GADGETS — the owner's reference card (2026-12-04): the whole
           photo up top on a clean ground, a clear price, and one
           quick cart button */}
-      {mode === "retail" && isGadgets && (
+      {!isBoutique && mode === "retail" && isGadgets && (
         <section className="mt-10" aria-label="Products">
           <SectionHead count={visibleProducts.length} />
           <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
@@ -1006,7 +1010,7 @@ export default function ShopMain({ slug }: { slug: string }) {
       )}
 
       {/* RETAIL catalogue — the layout follows the shop's trade */}
-      {mode === "retail" && !isFashion && !isGadgets && useList && (
+      {!isBoutique && mode === "retail" && !isFashion && !isGadgets && useList && (
         <section className="mt-8" aria-label="Products">
           <div className="max-w-[440px]">
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products…" aria-label="Search products" className={inputCls} />
@@ -1059,7 +1063,7 @@ export default function ShopMain({ slug }: { slug: string }) {
           </div>
         </section>
       )}
-      {mode === "retail" && !isFashion && !isGadgets && !useList && (
+      {!isBoutique && mode === "retail" && !isFashion && !isGadgets && !useList && (
         <section className="mt-10" aria-label="Products">
           <SectionHead count={visibleProducts.length} />
           <div className={`grid sm:grid-cols-2 lg:grid-cols-3 ${shopType === "plants" ? "gap-6" : "gap-5"}`}>
