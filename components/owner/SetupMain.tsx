@@ -326,7 +326,7 @@ export default function SetupMain() {
     const items = [
       { label: "Page connected through Facebook", done: Boolean(page?.fbConnected) },
       { label: "At least one product taught", done: (page?.products.length ?? 0) > 0 },
-      { label: "Verified through Facebook", done: Boolean(page?.fbConnected) },
+      { label: "Verified through Facebook", done: Boolean(page?.verified) },
       { label: "Page approved", done: page?.status === "active" },
       { label: "Agent turned on", done: cfg?.agentStatus === "active" },
     ];
@@ -386,25 +386,31 @@ export default function SetupMain() {
                   <h2 className="text-[16px] font-extrabold text-navy-deep">Connect {page.name}</h2>
                   <dl className="mt-2 divide-y divide-line text-[14px]">
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Facebook Page</dt><dd className="font-semibold text-ink">{page.pageUrl || page.name}</dd></div>
-                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Connection</dt><dd className="font-semibold text-ink">{page.fbConnected ? "Connected through Facebook" : page.connectState !== "not-connected" ? "Marked connected by hand — not through Facebook yet" : "Not connected yet"}</dd></div>
+                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Connection</dt><dd className={`font-semibold ${page.fbConnection?.state === "disconnected" ? "text-bad" : "text-ink"}`}>{page.fbConnected ? "Connected through Facebook" : page.fbConnection?.state === "disconnected" ? "Connection lost — reconnect needed" : page.connectState !== "not-connected" ? "Marked connected by hand — not through Facebook yet" : "Not connected yet"}</dd></div>
                     <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Approval</dt><dd className="font-semibold capitalize text-ink">{page.status || "active"}</dd></div>
-                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Ownership</dt><dd className="font-semibold text-ink">{page.fbConnected ? "Proven through Facebook" : "Not proven yet"}</dd></div>
+                    <div className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink-soft">Ownership</dt><dd className="font-semibold text-ink">{page.verified ? "Proven through Facebook" : "Not proven yet"}</dd></div>
                   </dl>
-                  {!page.fbConnected && (
+                  {!page.fbConnected && page.fbConnection?.state !== "disconnected" && (
                     <p className="mt-2 rounded-[10px] bg-mist px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-soft">
                       Every Page starts <strong className="text-ink">unverified</strong>. Connecting through Facebook below is the proof — only a Page admin can complete it, so the moment it connects, Facebook itself has confirmed this Page is yours and it becomes verified.
                     </p>
                   )}
                   {!page.fbConnected ? (
                     <>
-                      {page.connectState !== "not-connected" && (
+                      {page.fbConnection?.state === "disconnected" ? (
+                        <p className="mt-3 rounded-[10px] border border-bad px-3.5 py-2.5 text-[13px] font-semibold text-ink" role="alert">
+                          Facebook no longer accepts this Page&apos;s connection — this can happen after a Facebook
+                          password change or security check. Your agent is paused and cannot receive or send
+                          messages. Reconnect through Facebook below and your agent switches back on by itself.
+                        </p>
+                      ) : page.connectState !== "not-connected" && (
                         <p className="mt-3 rounded-[10px] border border-warn px-3.5 py-2.5 text-[13px] font-semibold text-ink">
                           This Page is only marked connected by hand — Facebook is not connected yet, so the agent
                           cannot really receive or send messages. Connect through Facebook to make it real.
                         </p>
                       )}
                       <button onClick={onFacebook} disabled={fbBusy} className="mt-4 rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90 disabled:opacity-50">
-                        {fbBusy ? "Opening Facebook…" : "Connect with Facebook"}
+                        {fbBusy ? "Opening Facebook…" : page.fbConnection?.state === "disconnected" ? "Reconnect with Facebook" : "Connect with Facebook"}
                       </button>
                       <p className="mt-2 max-w-[56ch] text-[12.5px] leading-relaxed text-ink-faint">
                         You approve on Facebook&apos;s own page — we never see your password. Approving also

@@ -141,6 +141,12 @@ export interface PPage {
   services: Record<string, boolean>;
   courierConnected?: boolean;
   fbConnected?: boolean;
+  /* Live Facebook connection truth (owner rule, 2026-12-07): the
+     server verifies the Page token against Facebook itself on
+     login — fbConnected is true only when Facebook confirmed it.
+     'disconnected' = Facebook rejected the token; the agent is
+     auto-paused until the owner reconnects. */
+  fbConnection?: { state: "connected" | "disconnected" | "unknown" | "not-connected"; checkedAt: string | null };
   subscription?: PSubscription;
   reviews?: PWebsiteReview[];
   picture?: string | null;

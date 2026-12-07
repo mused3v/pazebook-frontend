@@ -237,6 +237,25 @@ export default function DashboardMain() {
             </div>
           )}
 
+          {/* Facebook connection lost (owner rule, 2026-12-07): the
+              server live-checks the Page token against Facebook on
+              login — never trusts the stored status. When Facebook
+              rejects the token, the agent is auto-paused and the
+              owner is warned here, with the reconnect door. */}
+          {page.fbConnection?.state === "disconnected" && (
+            <section className="mt-5 rounded-2xl border border-bad bg-panel px-4 py-4 sm:px-5" role="alert">
+              <h2 className="text-[15.5px] font-extrabold text-bad">Facebook connection lost — your agent is paused</h2>
+              <p className="mt-1 max-w-[68ch] text-[13.5px] leading-relaxed text-ink-soft">
+                Facebook no longer accepts the connection for {page.name} — this can happen after a Facebook
+                password change or security check. Your agent cannot receive or send messages until you
+                reconnect. Reconnecting takes one approval on Facebook, and your agent switches back on by itself.
+              </p>
+              <Link href="/owner/setup" className="mt-3 inline-block rounded-[10px] bg-accent px-5 py-2.5 text-[14.5px] font-bold text-accent-ink hover:opacity-90">
+                Reconnect with Facebook
+              </Link>
+            </section>
+          )}
+
           {/* Subscription state (owner, 2026-12-04): an ended plan
               pauses the agent, closes the shop and stops selling —
               the owner is told plainly, here first. */}
