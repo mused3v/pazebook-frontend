@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
 /*
-  Gomostha design tokens — the MuseTrade standard, in Gomostha's navy.
-  One accent (brand blue). Green/red only as values. Hairlines, not shadows.
+  Gomostha design tokens — the MuseTrade standard, in Gomostha green.
+  One accent (brand green). Red/amber only as values. Hairlines, not shadows.
   Light is the working theme; .dark (next-themes, class strategy) restates
   the same roles one step darker — the system, not the theme, is the design.
 */
 :root {
-  --background: #f4f6fa;
+  --background: #f3f7f1;
   --panel: #ffffff;
-  --mist: #edf1f8;
-  --line: #dce3ee;
-  --ink: #14213a;
-  --ink-soft: #4a5a75;
-  --ink-faint: #8494ad;
-  --navy: #16305e;
-  --navy-deep: #0f2142;
-  --accent: #0b5cad;
+  --mist: #e9f2e7;
+  --line: #d7e5d3;
+  --ink: #14251a;
+  --ink-soft: #49604f;
+  --ink-faint: #7d927f;
+  --navy: #14532d;
+  --navy-deep: #0c2e1b;
+  --accent: #16703c;
   --accent-ink: #ffffff;
   --good: #12805c;
   --bad: #c0362c;
@@ -24,16 +24,16 @@
 }
 
 .dark {
-  --background: #0a1120;
-  --panel: #101a2e;
-  --mist: #16233c;
-  --line: #22314e;
-  --ink: #e8eef7;
-  --ink-soft: #a7b4c9;
-  --ink-faint: #7186a3;
-  --navy: #8fb0e8;
-  --navy-deep: #dbe7fb;
-  --accent: #4f8fdd;
+  --background: #07130c;
+  --panel: #0d1f14;
+  --mist: #13291b;
+  --line: #1f3a29;
+  --ink: #eaf5ec;
+  --ink-soft: #aec7b2;
+  --ink-faint: #7f9a86;
+  --navy: #86c98f;
+  --navy-deep: #dcf5df;
+  --accent: #2e9e57;
   --accent-ink: #ffffff;
   --good: #3fb68f;
   --bad: #e06a5f;
@@ -149,13 +149,110 @@ body {
    palette is light, so the card's ink tokens go dark inside it —
    readable in both app themes (owner, 2026-12-03). */
 .card-on-light {
-  --ink: #1f2c3a;
-  --ink-soft: #48586a;
-  --ink-faint: #7d8fa1;
+  --ink: #1d2b20;
+  --ink-soft: #4a5f4e;
+  --ink-faint: #7d927f;
   --line: rgba(23, 43, 66, 0.16);
   --mist: rgba(23, 43, 66, 0.07);
   --good: #177a3d;
   --warn: #b45309;
   --bad: #b3261e;
-  --navy-deep: #16305e;
+  --navy-deep: #14532d;
+}
+
+/* App landing hero: new picture + interactive agentic motionography
+   (owner, 2026-12-08). The agency landing remains motion-only. */
+.agent-photo-motion {
+  --agent-hero-x: 0;
+  --agent-hero-y: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 1.18;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #0d1712;
+  box-shadow: 0 24px 50px -24px rgba(12,46,27,.35);
+}
+.agent-photo-motion-photo {
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.045) translate(calc(var(--agent-hero-x) * -8px), calc(var(--agent-hero-y) * -6px));
+  transition: transform .55s ease, object-position .8s ease;
+}
+.agent-photo-motion[data-stage="1"] .agent-photo-motion-photo { object-position: 58% center; }
+.agent-photo-motion[data-stage="2"] .agent-photo-motion-photo { object-position: 46% center; }
+.agent-photo-motion[data-stage="3"] .agent-photo-motion-photo { object-position: 62% center; }
+.agent-photo-motion-shade {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(7,18,13,.58), rgba(7,18,13,.08) 58%, rgba(7,18,13,.18)), linear-gradient(0deg, rgba(7,18,13,.42), transparent 46%);
+}
+.agent-photo-motion-route {
+  position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none;
+  transform: translate(calc(var(--agent-hero-x) * 10px), calc(var(--agent-hero-y) * 7px));
+  transition: transform .55s ease;
+}
+.agent-photo-motion-line {
+  fill: none; stroke: #b7e33c; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 7 11; opacity: .9;
+  filter: drop-shadow(0 0 7px rgba(183,227,60,.45)); animation: agent-hero-route-dash 1.15s linear infinite;
+}
+.agent-photo-motion-node {
+  fill: #0d1712; stroke: #b7e33c; stroke-width: 2; transform-box: fill-box; transform-origin: center;
+  animation: agent-hero-node-pulse 1.8s ease-in-out infinite;
+}
+.agent-photo-motion-card {
+  position: absolute; z-index: 3; top: 1rem; left: 1rem; width: min(20rem, calc(100% - 2rem));
+  padding: 1rem; border: 1px solid rgba(183,227,60,.42); border-radius: 14px;
+  background: rgba(7,18,13,.86); color: #f4f7ef; box-shadow: 0 22px 55px rgba(0,0,0,.34);
+  backdrop-filter: blur(16px);
+  transform: translate(calc(var(--agent-hero-x) * 8px), calc(var(--agent-hero-y) * 6px));
+  transition: transform .55s ease;
+}
+.agent-photo-motion-topline { display:flex; align-items:center; gap:.55rem; color:#b9c4b2; font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.agent-photo-motion-mark { display:grid; place-items:center; width:1.65rem; height:1.65rem; border:1px solid #b7e33c; border-radius:.3rem; color:#b7e33c; letter-spacing:0; text-transform:none; }
+.agent-photo-motion-live { display:inline-flex; align-items:center; gap:.38rem; margin-left:auto; color:#b7e33c; }
+.agent-photo-motion-live i { width:.45rem; height:.45rem; border-radius:50%; background:#b7e33c; box-shadow:0 0 0 0 rgba(183,227,60,.45); animation:agent-hero-live-pulse 1.8s ease-out infinite; }
+.agent-photo-motion-stage { margin:.85rem 0 .65rem; font-size:1.35rem; font-weight:700; line-height:1.15; }
+.agent-photo-motion-message { min-height:4.35rem; padding:.75rem .85rem; border-radius:.55rem; background:rgba(255,255,255,.08); animation:agent-hero-message-in .45s ease both; }
+.agent-photo-motion-message span { display:block; margin-bottom:.3rem; color:#b7e33c; font-size:.68rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.agent-photo-motion-message p { margin:0; font-size:.92rem; line-height:1.45; }
+.agent-photo-motion-progress { display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; margin-top:.85rem; }
+.agent-photo-motion-progress i { height:.22rem; border-radius:999px; background:rgba(255,255,255,.22); }
+.agent-photo-motion-progress i.is-done { background:#b7e33c; }
+.agent-photo-motion-caption {
+  position:absolute; z-index:4; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:space-between; gap:1rem;
+  padding:.8rem 1rem; background:rgba(7,18,13,.88); color:#f4f7ef; font-size:.76rem;
+}
+.agent-photo-motion-controls, .agent-photo-motion-dots { display:inline-flex; align-items:center; gap:.65rem; }
+.agent-photo-motion-controls > span:first-child { white-space:nowrap; }
+.agent-photo-motion-dots { gap:.38rem; }
+.agent-photo-motion-dots button { position:relative; width:.55rem; height:.55rem; padding:0; border:1px solid #b7e33c; border-radius:999px; background:transparent; transition:width .3s ease, background-color .3s ease; }
+.agent-photo-motion-dots button::after { content:""; position:absolute; inset:-.35rem; }
+.agent-photo-motion-dots button.is-active { width:1.35rem; background:#b7e33c; }
+.agent-photo-motion-dots button:focus-visible, .agent-photo-motion-pause:focus-visible { outline:2px solid #b7e33c; outline-offset:3px; }
+.agent-photo-motion-pause { border:1px solid rgba(255,255,255,.35); border-radius:999px; background:transparent; color:inherit; padding:.3rem .55rem; font:inherit; font-size:.72rem; cursor:pointer; }
+@keyframes agent-hero-route-dash { to { stroke-dashoffset:-18; } }
+@keyframes agent-hero-node-pulse { 0%,100% { transform:scale(1); opacity:.75; } 50% { transform:scale(1.45); opacity:1; } }
+@keyframes agent-hero-live-pulse { 70% { box-shadow:0 0 0 .45rem rgba(183,227,60,0); } 100% { box-shadow:0 0 0 0 rgba(183,227,60,0); } }
+@keyframes agent-hero-message-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@media (width<=760px) {
+  .agent-photo-motion { aspect-ratio:1.02; }
+  .agent-photo-motion[data-stage] .agent-photo-motion-photo { object-position:68% center; }
+  .agent-photo-motion-card { top:.85rem; left:.85rem; width:min(17.5rem,calc(100% - 1.7rem)); padding:.85rem; }
+  .agent-photo-motion-stage { font-size:1.12rem; }
+  .agent-photo-motion-message { min-height:4rem; }
+  .agent-photo-motion-message p { font-size:.86rem; }
+  .agent-photo-motion-route { opacity:.58; }
+  .agent-photo-motion-caption { padding-inline:.8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-photo-motion-line, .agent-photo-motion-node, .agent-photo-motion-live i, .agent-photo-motion-message { animation:none; }
+}
+@media (width<=760px) {
+  .agent-photo-motion-topline { font-size:.62rem; gap:.4rem; }
+  .agent-photo-motion-mark { width:1.4rem; height:1.4rem; }
+  .agent-photo-motion-live { white-space:nowrap; }
 }

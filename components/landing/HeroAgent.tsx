@@ -1,166 +1,105 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { PointerEvent, useEffect, useRef, useState } from "react";
 
-/* "Gomostha at work" — the living half of the hero (owner's brief
-   2026-12-01: the landing felt like a dead body; make it alive,
-   interactive and professional, like the reference template's
-   character visual — an AI avatar called Gomostha, busy with your
-   Page as your assistant). Built as a product scene, not a cartoon:
-   the Gomostha avatar (the three-bars mark) working a real chat —
-   a customer asks, the agent answers with a product, an order is
-   confirmed — with its current job cycling in the status line and
-   small job cards floating at different depths. Pointer parallax
-   over the hero sways the layers gently; everything slows to still
-   for reduced-motion visitors. All sample data, clearly the same
-   sample shop as the demonstration below. */
+/* Owner direction 2026-12-08: the new shop-owner picture belongs on
+   app.gomostha.com, the social-agent sister asset, with the same
+   interactive agentic motionography he liked on the agency draft.
+   The main agency landing stays motionography-only. This is a sample
+   flow, not a live customer conversation. */
 
-const STATUSES = [
-  "Answering a customer in Messenger",
-  "Confirming a cash-on-delivery order",
-  "Preparing a courier booking",
-  "Drafting your daily report",
-];
-
-function GomosthaMark({ size = 44 }: { size?: number }) {
-  /* The owner's own logo mark (three bars), used as the avatar. */
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/gomosto-mark.svg"
-      alt="Gomostha avatar"
-      width={size}
-      height={size}
-      className="rounded-[11px]"
-      style={{ width: size, height: size }}
-    />
-  );
-}
-
-function TypingDots() {
-  return (
-    <span className="inline-flex items-center gap-1" aria-hidden>
-      {[0, 1, 2].map((i) => (
-        <span
-          key={i}
-          className="hero-dot h-[5px] w-[5px] rounded-full bg-ink-faint"
-          style={{ animationDelay: `${i * 0.18}s` }}
-        />
-      ))}
-    </span>
-  );
-}
+const STAGES = [
+  { label: "Question received", speaker: "Customer", message: "Do you have this in green?" },
+  { label: "Agent understands", speaker: "Gomostha agent", message: "Checking the product, price and stock…" },
+  { label: "Next step shaped", speaker: "Gomostha agent", message: "Yes, it is available. Share your delivery area to order." },
+  { label: "Human handoff", speaker: "Shop owner", message: "I’ll step in whenever judgement is needed." },
+] as const;
 
 export default function HeroAgent() {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const [statusIdx, setStatusIdx] = useState(0);
+  const [stage, setStage] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const figureRef = useRef<HTMLElement>(null);
 
-  /* Cycle the agent's current job. */
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setStatusIdx((i) => (i + 1) % STATUSES.length), 3400);
-    return () => clearInterval(t);
-  }, []);
+    if (paused || userPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setStage((current) => (current + 1) % STAGES.length), 3600);
+    return () => window.clearInterval(timer);
+  }, [paused, userPaused]);
 
-  /* Pointer parallax: layers carry data-depth; the whole scene sways
-     a few pixels toward the pointer over the hero section. */
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    const host = wrap?.closest("section");
-    if (!wrap || !host) return;
+  function handlePointerMove(event: PointerEvent<HTMLElement>) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (!window.matchMedia("(pointer: fine)").matches) return;
-    let raf = 0;
-    const onMove = (e: PointerEvent) => {
-      const r = host.getBoundingClientRect();
-      const dx = (e.clientX - r.left) / r.width - 0.5;
-      const dy = (e.clientY - r.top) / r.height - 0.5;
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        wrap.querySelectorAll<HTMLElement>("[data-depth]").forEach((el) => {
-          const d = parseFloat(el.dataset.depth || "0");
-          el.style.transform = `translate3d(${(-dx * d).toFixed(1)}px, ${(-dy * d).toFixed(1)}px, 0)`;
-        });
-      });
-    };
-    host.addEventListener("pointermove", onMove);
-    return () => {
-      host.removeEventListener("pointermove", onMove);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--agent-hero-x", ((event.clientX - rect.left) / rect.width - 0.5).toFixed(3));
+    event.currentTarget.style.setProperty("--agent-hero-y", ((event.clientY - rect.top) / rect.height - 0.5).toFixed(3));
+  }
+
+  function resetPointer() {
+    figureRef.current?.style.setProperty("--agent-hero-x", "0");
+    figureRef.current?.style.setProperty("--agent-hero-y", "0");
+    setPaused(false);
+  }
+
+  const current = STAGES[stage];
 
   return (
-    <div ref={wrapRef} className="relative mx-auto w-full min-w-0 max-w-[520px]" aria-label="Illustration: the Gomostha agent answering a customer and confirming an order">
-      {/* Floating job card — top right: a new order */}
-      <div data-depth="14" className="absolute -top-3 right-0 z-20 sm:-right-3">
-        <div className="hero-float rounded-[12px] border border-line bg-panel px-3.5 py-2.5 shadow-[0_10px_30px_-12px_rgba(15,33,66,0.25)]">
-          <div className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-ink-faint">New order</div>
-          <div className="mt-0.5 text-[13px] font-bold text-ink">Jamdani Saree · ৳4,850</div>
-          <div className="text-[11.5px] font-semibold text-good">Confirmed by customer ✓</div>
+    <figure
+      ref={figureRef}
+      className="agent-photo-motion"
+      data-stage={stage}
+      onPointerMove={handlePointerMove}
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={resetPointer}
+      onFocus={() => setPaused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
+      }}
+    >
+      <Image
+        className="agent-photo-motion-photo"
+        src="/images/gomostha-agent-hero.jpg"
+        alt="A Bangladeshi small-business owner checking customer orders beside packed parcels"
+        fill
+        priority
+        sizes="(max-width: 1024px) 100vw, 46vw"
+      />
+      <div className="agent-photo-motion-shade" aria-hidden="true" />
+      <svg className="agent-photo-motion-route" viewBox="0 0 720 520" preserveAspectRatio="none" aria-hidden="true">
+        <path className="agent-photo-motion-line" d="M92 386 C190 300 250 356 338 272 S520 150 628 196" />
+        <circle className="agent-photo-motion-node" cx="92" cy="386" r="7" />
+        <circle className="agent-photo-motion-node" cx="338" cy="272" r="7" />
+        <circle className="agent-photo-motion-node" cx="628" cy="196" r="7" />
+      </svg>
+      <div className="agent-photo-motion-card">
+        <div className="agent-photo-motion-topline">
+          <span className="agent-photo-motion-mark" aria-hidden="true">g/</span>
+          <span>Gomostha agent</span>
+          <span className="agent-photo-motion-live"><i aria-hidden="true" />Agent flow</span>
+        </div>
+        <p className="agent-photo-motion-stage">{current.label}</p>
+        <div className="agent-photo-motion-message" key={current.label}>
+          <span>{current.speaker}</span>
+          <p>{current.message}</p>
+        </div>
+        <div className="agent-photo-motion-progress" aria-hidden="true">
+          {STAGES.map((item, index) => <i key={item.label} className={index <= stage ? "is-done" : undefined} />)}
         </div>
       </div>
-
-      {/* Floating job card — bottom left: the report */}
-      <div data-depth="22" className="absolute -bottom-4 left-0 z-20 sm:-left-4">
-        <div className="hero-float rounded-[12px] border border-line bg-panel px-3.5 py-2.5 shadow-[0_10px_30px_-12px_rgba(15,33,66,0.25)]" style={{ animationDelay: "1.4s" }}>
-          <div className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-ink-faint">Daily report</div>
-          <div className="mt-0.5 text-[13px] font-bold text-ink">Ready for your review</div>
-          <div className="text-[11.5px] text-ink-soft">Orders · sales · open questions</div>
-        </div>
-      </div>
-
-      {/* Main panel — the agent at work in a chat */}
-      <div data-depth="6" className="relative z-10">
-        <div className="overflow-hidden rounded-[18px] border border-line bg-panel shadow-[0_24px_50px_-24px_rgba(15,33,66,0.35)]">
-          {/* Agent header */}
-          <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-            <span className="relative flex-none">
-              <GomosthaMark size={40} />
-              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-panel bg-good" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <div className="text-[14px] font-extrabold text-navy-deep">Gomostha</div>
-              <div className="truncate text-[12px] text-ink-soft" aria-live="polite">
-                <span className="font-semibold text-good">Working now · </span>
-                {STATUSES[statusIdx]}
-              </div>
-            </div>
-            <span className="ml-auto hidden flex-none rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-ink-soft min-[420px]:inline-block">Your Page assistant</span>
-          </div>
-
-          {/* Chat */}
-          <div className="space-y-3 px-4 py-4">
-            <div className="max-w-[80%] rounded-[12px] rounded-tl-[4px] bg-mist px-3.5 py-2.5 text-[13px] leading-relaxed text-ink">
-              Assalamu Alaikum! Jamdani saree tar price koto? Delivery hobe to?
-            </div>
-            <div className="ml-auto max-w-[88%] rounded-[12px] rounded-tr-[4px] border border-line px-3.5 py-2.5">
-              <div className="text-[13px] leading-relaxed text-ink">
-                Walaikum Assalam! Jamdani Saree — <span className="font-bold">৳4,850</span>{" "}
-                <span className="text-ink-faint line-through">৳5,600</span>. Delivery charge ৳60, cash on delivery.
-              </div>
-              <div className="mt-2.5 flex items-center gap-2.5 rounded-[10px] bg-mist px-3 py-2">
-                <span className="flex h-9 w-9 flex-none items-center justify-center rounded-[8px] bg-navy-deep text-[14px] font-black text-white">J</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12.5px] font-bold text-ink">Jamdani Saree</span>
-                  <span className="block text-[11.5px] text-ink-soft">Maroon · Teal · Black — only 4 left</span>
-                </span>
-                <span className="flex-none rounded-[8px] bg-accent px-2.5 py-1.5 text-[11.5px] font-bold text-accent-ink">Order</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 text-[12px] text-ink-soft">
-              <TypingDots />
-              <span>Customer is confirming the order…</span>
-            </div>
-          </div>
-
-          {/* Footer strip */}
-          <div className="flex items-center justify-between border-t border-line px-4 py-2.5 text-[11.5px] text-ink-faint">
-            <span>Sample shop · Sari House</span>
-            <span className="font-semibold text-ink-soft">You approve the big things</span>
-          </div>
-        </div>
-      </div>
-    </div>
+      <figcaption className="agent-photo-motion-caption">
+        <span>Your Page, handled with care</span>
+        <span className="agent-photo-motion-controls">
+          <span aria-hidden="true">{String(stage + 1).padStart(2, "0")} / 04</span>
+          <button type="button" className="agent-photo-motion-pause" onClick={() => { setUserPaused((value) => !value); setPaused(false); }}>
+            {userPaused ? "Play" : "Pause"}
+          </button>
+          <span className="agent-photo-motion-dots">
+            {STAGES.map((item, index) => (
+              <button key={item.label} type="button" className={index === stage ? "is-active" : undefined} aria-label={`Show ${item.label}`} aria-pressed={index === stage} onClick={() => setStage(index)} />
+            ))}
+          </span>
+        </span>
+      </figcaption>
+    </figure>
   );
 }
