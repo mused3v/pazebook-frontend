@@ -227,11 +227,11 @@ export interface PService {
 /* ------------------------------- auth ------------------------------- */
 
 export async function login(email: string, password: string): Promise<SessionUser> {
-  const j = await api<{ token: string; user: SessionUser }>(Endpoints.login, {
+  const j = await api<{ user: SessionUser }>(Endpoints.login, {
     method: "POST",
     body: JSON.stringify({ email, password }),
   });
-  setSession(j.token, j.user);
+  setSession('', j.user);
   return j.user;
 }
 
@@ -686,7 +686,7 @@ export async function applyForAgent(input: ApplicationInput): Promise<{ user: Se
       category: input.category,
     }),
   });
-  if (j.token && j.user) setSession(j.token, j.user);
+  if (j.token && j.user) setSession('', j.user);
   return { user: j.user, page: j.page };
 }
 

@@ -15,15 +15,20 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
   const headers = new Headers();
   headers.set("content-type", "application/json");
   const auth = req.headers.get("authorization");
+  const session = req.cookies.get("pz_session")?.value;
   if (auth) headers.set("authorization", auth);
+  else if (session) headers.set("authorization", `Bearer ${session}`);
   const body = req.method === "GET" || req.method === "HEAD" ? undefined : await req.text();
   try {
     const res = await fetch(target, { method: req.method, headers, body, cache: "no-store" });
     const text = await res.text();
-    return new NextResponse(text, {
+    const out = new NextResponse(text, {
       status: res.status,
       headers: { "content-type": res.headers.get("content-type") || "application/json" },
     });
+    const setCookie = res.headers.get("set-cookie");
+    if (setCookie) out.headers.set("set-cookie", setCookie);
+    return out;
   } catch {
     return NextResponse.json({ error: "Platform backend unreachable." }, { status: 502 });
   }

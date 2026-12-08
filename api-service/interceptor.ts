@@ -1,6 +1,6 @@
 import { PLATFORM_PROXY } from "./endpoint";
 
-/** Session storage for the platform JWT (browser only). */
+/** Session user only — the JWT lives in an httpOnly cookie (F-001). */
 const TOKEN_KEY = "pz_token";
 const USER_KEY = "pz_user";
 
@@ -11,14 +11,7 @@ export interface SessionUser {
   role: "admin" | "owner";
 }
 
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
+export function getToken(): string | null { return getSessionUser() ? 'cookie-session' : null; }
 
 export function getSessionUser(): SessionUser | null {
   if (typeof window === "undefined") return null;
@@ -30,9 +23,9 @@ export function getSessionUser(): SessionUser | null {
   }
 }
 
-export function setSession(token: string, user: SessionUser) {
+export function setSession(_token: string, user: SessionUser) {
   try {
-    window.localStorage.setItem(TOKEN_KEY, token);
+    window.localStorage.removeItem(TOKEN_KEY);
     window.localStorage.setItem(USER_KEY, JSON.stringify(user));
   } catch {
     /* storage unavailable — session simply won't persist */
@@ -40,6 +33,7 @@ export function setSession(token: string, user: SessionUser) {
 }
 
 export function clearSession() {
+  try { void fetch(`${PLATFORM_PROXY}/auth/logout`, { method: 'POST' }); } catch { /* ignore */ }
   try {
     window.localStorage.removeItem(TOKEN_KEY);
     window.localStorage.removeItem(USER_KEY);
@@ -65,9 +59,7 @@ export class ApiError extends Error {
  * carrying the server's own message. A 401 clears the dead session.
  */
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getToken();
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (token) headers.Authorization = `Bearer ${token}`;
   let res: Response;
   try {
     res = await fetch(`${PLATFORM_PROXY}${path}`, { ...init, headers: { ...headers, ...(init?.headers || {}) } });
