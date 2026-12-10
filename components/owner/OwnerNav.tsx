@@ -97,7 +97,7 @@ export default function OwnerNav() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
         aria-label="Owner"
       >
-        <div className="flex overflow-x-auto">
+        <div className="flex w-full">
           {TABS.map((t) => {
             const active = pathname === t.href;
             return (
@@ -105,13 +105,13 @@ export default function OwnerNav() {
                 key={t.href}
                 href={t.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-1 pb-2 pt-3 text-[10.5px] transition-colors ${
+                className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-0.5 pb-2 pt-2.5 text-[10px] leading-none transition-colors ${
                   active ? "font-bold text-accent" : "font-semibold text-ink-faint"
                 }`}
               >
                 {/* Active tab carries a short accent rule at the bar's top edge */}
                 <span className={`absolute inset-x-3 top-0 h-[2.5px] rounded-b-full bg-accent transition-opacity ${active ? "opacity-100" : "opacity-0"}`} aria-hidden />
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.1 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.1 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   {ICONS[t.href]}
                 </svg>
                 <span className="max-w-full truncate px-0.5">{t.short || t.label}</span>
