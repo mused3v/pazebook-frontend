@@ -625,7 +625,7 @@ export default function BoutiqueShop({
             <span>© {new Date().getFullYear()} {shop.name}. All rights reserved.</span>
             <a href="https://app.gomostha.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold transition hover:opacity-80">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/gomosto-mark.svg" alt="" className="h-4 w-4 rounded-[4px]" />
+              <img src="/gomostha-logo.svg" alt="" className="h-4 w-4 rounded-[4px]" />
               Powered by gomostha
             </a>
           </div>

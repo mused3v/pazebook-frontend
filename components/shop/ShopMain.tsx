@@ -493,7 +493,7 @@ export default function ShopMain({ slug }: { slug: string }) {
           <span>{shop.name} · Cash on delivery</span>
           <a href="https://app.gomostha.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-ink-soft transition hover:text-ink">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/gomosto-mark.svg" alt="" className="h-4 w-4 rounded-[4px]" />
+            <img src="/gomostha-logo.svg" alt="" className="h-4 w-4 rounded-[4px]" />
             Powered by gomostha
           </a>
         </footer>
@@ -1259,7 +1259,7 @@ export default function ShopMain({ slug }: { slug: string }) {
           <span>{shop.name} · Cash on delivery</span>
           <a href="https://app.gomostha.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-ink-soft transition hover:text-ink">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/gomosto-mark.svg" alt="" className="h-4 w-4 rounded-[4px]" />
+            <img src="/gomostha-logo.svg" alt="" className="h-4 w-4 rounded-[4px]" />
             Powered by gomostha
           </a>
         </footer>

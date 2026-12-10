@@ -47,7 +47,7 @@ export default function GomosthaAi() {
           className="fixed bottom-[5.75rem] right-4 z-50 flex items-center gap-2.5 rounded-full border border-line bg-panel py-2 pl-2 pr-4 shadow-[0_10px_36px_rgba(12,46,27,0.28)] transition-transform hover:scale-[1.03] sm:bottom-6 sm:right-6"
         >
           <span className="relative flex-none">
-            <img src="/gomosto-mark.svg" alt="" className="h-8 w-8 rounded-full" />
+            <img src="/gomostha-logo.svg" alt="" className="h-8 w-8 rounded-full" />
             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-panel bg-good" aria-hidden />
           </span>
           <span className="text-[14.5px] font-extrabold tracking-tight text-navy-deep">gomostha ai</span>
@@ -62,7 +62,7 @@ export default function GomosthaAi() {
           className={`fixed inset-x-3 bottom-[5.75rem] z-50 flex h-[min(700px,74dvh)] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_18px_50px_rgba(12,46,27,0.32)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(660px,84vh)] sm:w-[400px] ${open ? "" : "hidden"}`}
         >
           <header className="flex flex-none items-center gap-2.5 border-b border-line px-4 py-3">
-            <img src="/gomosto-mark.svg" alt="" className="h-8 w-8 flex-none rounded-full" />
+            <img src="/gomostha-logo.svg" alt="" className="h-8 w-8 flex-none rounded-full" />
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-extrabold leading-tight tracking-tight text-navy-deep">gomostha ai</span>
               <span className="block text-[12px] leading-tight text-ink-faint">Your page assistant — ask anything</span>

@@ -43,7 +43,7 @@ export default function LoginMain() {
     <div className="mx-auto w-full max-w-[440px] px-4 pb-16">
       <section className="mt-8 rounded-2xl border border-line bg-panel px-6 py-7">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/gomosto-mark.svg" alt="Gomostha" className="mb-4 h-11 w-11 rounded-[11px]" />
+        <img src="/gomostha-logo.svg" alt="Gomostha" className="mb-4 h-11 w-11 rounded-[11px]" />
         <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Owner login</div>
         <h1 className="mt-1 text-[24px] font-extrabold tracking-tight text-navy-deep">Welcome back</h1>
         <p className="mt-1.5 text-[13.5px] text-ink-soft">Sign in to watch your Page Agent and approve what matters.</p>
